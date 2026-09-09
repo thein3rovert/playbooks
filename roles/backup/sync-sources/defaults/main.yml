@@ -1,0 +1,19 @@
+---
+# sync-sources: tunables
+# Source paths are on the nixos host; staging lands on the nightblood NFS
+# share that zerobyte (roan) reads as its backup sources.
+
+# NFS mount on this host that provides the staging area
+sync_sources_nfs_mount: /mnt/nightblood
+
+# Root of the staging area on the NFS share
+sync_sources_staging_root: /mnt/nightblood/sources
+
+# What gets synced: name -> src (dest is derived: staging_root/<name>)
+sync_sources_map:
+  nixos-config:
+    src: /home/thein3rovert/nixos-config
+  thein3rovert_vault:
+    src: /home/thein3rovert/Documents/project/thein3rovert_vault
+  garage:
+    src: /var/storage/garage

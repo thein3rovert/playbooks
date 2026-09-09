@@ -1,0 +1,21 @@
+---
+# Sync Backup Sources to Nightblood
+# Operations-layer entrypoint for the sync-sources role (domain: backup).
+# This is what the orchestrator (kestra) invokes - never site.yml --tags.
+#
+# Usage:
+#   ansible-playbook -i inventory/localhost.yml playbooks/sync-sources.yml
+#   just playbook sync-sources nixos_host
+#
+# Runs over SSH as thein3rovert (no become - the nightblood NFS export
+# uses root_squash).
+
+- name: Sync Backup Sources to Nightblood NFS
+  hosts: nixos_host
+  gather_facts: true
+  become: false
+  roles:
+    - sync-sources
+  tags:
+    - sync-sources
+    - backup
