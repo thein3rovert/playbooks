@@ -61,7 +61,7 @@ all:
             - backups
             - prometheus
         nightblood:
-          ansible_host: 192.168.0.105
+          ansible_host: 100.77.212.11
           ansible_user: root
           enabled_roles:
             - ping
