@@ -1,0 +1,13 @@
+---
+ansible_python_interpreter: /run/current-system/sw/bin/python3
+
+# Backup source map for the sync-sources operation role (playbooks/sync-sources.yml).
+# NOTE: staging names share the nightblood sources/ namespace across hosts,
+# so prefix entries with the host name when not already unique.
+#
+# TODO: replace the test entry with roan's real backup sources
+# (candidates: zerobyte state, dockhand data - see HML-037 notes on
+# root-owned zerobyte files vs the NFS root_squash constraint)
+sync_sources_map:
+  roan-test:
+    src: /home/thein3rovert/sync-test

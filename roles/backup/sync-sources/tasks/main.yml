@@ -11,7 +11,7 @@
 - name: Verify the nightblood NFS staging mount is active
   when: sync_sources_map | length > 0
   ansible.builtin.assert:
-    that: ansible_mounts | selectattr('mount', 'equalto', sync_sources_nfs_mount) | list | length > 0
+    that: ansible_facts.mounts | selectattr('mount', 'equalto', sync_sources_nfs_mount) | list | length > 0
     fail_msg: >-
       NFS mount {{ sync_sources_nfs_mount }} is not active on this host.
       Check the nightblood NFS server and the nfs client profile.

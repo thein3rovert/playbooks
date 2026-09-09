@@ -67,6 +67,13 @@ all:
             - ping
             - nfs-server
             - tailscale
+        # NOTE: roan is nix/colmena-managed - ansible only runs operations
+        # against it (sync-sources etc), no state roles
+        roan:
+          ansible_host: 100.99.235.113
+          ansible_user: thein3rovert
+          enabled_roles:
+            - ping
     # Kubernetes cluster
     k3s_server:
       hosts:
