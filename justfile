@@ -51,13 +51,24 @@ run-host role host env="production":
     ansible-playbook -i inventory/{{ env }}.yml playbooks/site.yml --tags {{ role }} --limit {{ host }}
 
 # ==============================
-#       GITHUB RUNNER
+#       OPERATIONS PLAYBOOKS
 # ==============================
 
-# Run a single playbook against a host
+# Run any operations playbook (env accepts: production, dev, localhost)
+# Example: just playbook sync-sources nixos_host localhost
 [group('playbooks')]
 playbook playbook host env="production":
-    GITHUB_RUNNER_TOKEN=$${GITHUB_RUNNER_TOKEN} ansible-playbook -i inventory/{{ env }}.yml "playbooks/{{ playbook }}.yml" --limit {{ host }}
+    ansible-playbook -i inventory/{{ env }}.yml "playbooks/{{ playbook }}.yml" --limit {{ host }}
+
+# Sync backup sources to nightblood NFS staging (HML-037 - orchestrator entrypoint)
+[group('backup')]
+sync:
+    ansible-playbook -i inventory/localhost.yml playbooks/sync-sources.yml
+
+# Dry run the backup source sync
+[group('backup')]
+sync-dry:
+    ansible-playbook -i inventory/localhost.yml playbooks/sync-sources.yml --check
 
 # ==============================
 #       DRY RUN
