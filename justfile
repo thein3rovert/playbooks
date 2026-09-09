@@ -61,14 +61,16 @@ playbook playbook host env="production":
     ansible-playbook -i inventory/{{ env }}.yml "playbooks/{{ playbook }}.yml" --limit {{ host }}
 
 # Sync backup sources to nightblood NFS staging (HML-037 - orchestrator entrypoint)
+# Each host declares its own sources in inventory/host_vars/<host>.yml
+# Example: just sync nixos_host localhost / just sync roan production
 [group('backup')]
-sync:
-    ansible-playbook -i inventory/localhost.yml playbooks/sync-sources.yml
+sync host="nixos_host" env="localhost":
+    ansible-playbook -i inventory/{{ env }}.yml playbooks/sync-sources.yml --limit {{ host }}
 
 # Dry run the backup source sync
 [group('backup')]
-sync-dry:
-    ansible-playbook -i inventory/localhost.yml playbooks/sync-sources.yml --check
+sync-dry host="nixos_host" env="localhost":
+    ansible-playbook -i inventory/{{ env }}.yml playbooks/sync-sources.yml --limit {{ host }} --check
 
 # ==============================
 #       DRY RUN

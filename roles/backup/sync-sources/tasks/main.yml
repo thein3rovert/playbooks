@@ -9,6 +9,7 @@
 # All sources are readable by thein3rovert.
 
 - name: Verify the nightblood NFS staging mount is active
+  when: sync_sources_map | length > 0
   ansible.builtin.assert:
     that: ansible_mounts | selectattr('mount', 'equalto', sync_sources_nfs_mount) | list | length > 0
     fail_msg: >-
@@ -18,6 +19,7 @@
 - name: Verify each source directory exists and is non-empty
   # Guard: rsync runs with --delete, so an accidentally missing/empty source
   # must never wipe its staging copy.
+  when: sync_sources_map | length > 0
   ansible.builtin.find:
     paths: "{{ item.value.src }}"
     file_type: any
@@ -38,8 +40,9 @@
       - "{{ sync_sources_staging_root }}/{{ item.key }}/"
   loop: "{{ sync_sources_map | dict2items }}"
   register: sync_sources_result
+  when: sync_sources_map | length > 0
   changed_when: >-
-    sync_sources_result.stdout_lines
+    sync_sources_map | length > 0
+    and sync_sources_result.stdout_lines
     | select('search', '^(deleting|[><*ch])')
     | list | length > 0
-  no_log: false

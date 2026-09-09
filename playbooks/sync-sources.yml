@@ -3,15 +3,18 @@
 # Operations-layer entrypoint for the sync-sources role (domain: backup).
 # This is what the orchestrator (kestra) invokes - never site.yml --tags.
 #
-# Usage:
-#   ansible-playbook -i inventory/localhost.yml playbooks/sync-sources.yml
-#   just playbook sync-sources nixos_host
+# Each host declares its own sync_sources_map in inventory/host_vars/<host>.yml;
+# hosts without a map are a no-op. Run with --limit (or via just):
 #
-# Runs over SSH as thein3rovert (no become - the nightblood NFS export
+#   ansible-playbook -i inventory/localhost.yml playbooks/sync-sources.yml --limit nixos_host
+#   just sync nixos_host localhost
+#   just sync roan production
+#
+# Runs over SSH as the connecting user (no become - the nightblood NFS export
 # uses root_squash).
 
 - name: Sync Backup Sources to Nightblood NFS
-  hosts: nixos_host
+  hosts: all
   gather_facts: true
   become: false
   roles:

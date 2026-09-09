@@ -1,0 +1,10 @@
+---
+# Backup source map for the sync-sources operation role (playbooks/sync-sources.yml).
+# nixos is the source-of-truth host: repo, vault, and garage data all live here.
+sync_sources_map:
+  nixos-config:
+    src: /home/thein3rovert/nixos-config
+  thein3rovert_vault:
+    src: /home/thein3rovert/Documents/project/thein3rovert_vault
+  garage:
+    src: /var/storage/garage
