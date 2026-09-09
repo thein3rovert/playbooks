@@ -27,17 +27,17 @@ inventory/
 
 ### Running playbooks against production:
 ```bash
-ansible-playbook -i inventory/production.yml site.yml
+ansible-playbook -i inventory/production.yml playbooks/site.yml
 ```
 
 ### Running playbooks against dev:
 ```bash
-ansible-playbook -i inventory/dev.yml site.yml
+ansible-playbook -i inventory/dev.yml playbooks/site.yml
 ```
 
 ### Running playbooks locally:
 ```bash
-ansible-playbook -i inventory/localhost.yml site.yml
+ansible-playbook -i inventory/localhost.yml playbooks/site.yml
 ```
 
 ## Hosts
@@ -57,3 +57,22 @@ Group-level variables are defined in `group_vars/<environment>/all.yml` and appl
 
 ### Host Variables
 Host-specific variables are defined in `host_vars/<hostname>.yml` and override group variables for that particular host.
+
+### Role assignment
+
+Production and development remain separate inventory files. Each host has an
+`enabled_roles` list that controls which general-system roles `site.yml` runs:
+
+```yaml
+bellamy:
+  ansible_host: 100.105.187.63
+  enabled_roles:
+    - tailscale
+    - backup
+    - prometheus
+```
+
+A host may enable several roles without duplicating its connection details.
+Remove roles that do not apply to that host. Hosts with no `enabled_roles`
+entry run no general-system roles. Kubernetes topology continues to use the
+`k3s_server` and `k3s_nodes` groups.

@@ -124,8 +124,8 @@ Legacy tag-based calls still work for tailscale and traefik:
 
 ```bash
 # Still works
-ansible-playbook site.yml --tags tailscale-restart
-ansible-playbook site.yml --tags traefik-start
+ansible-playbook playbooks/site.yml --tags tailscale-restart
+ansible-playbook playbooks/site.yml --tags traefik-start
 ```
 
 ## Design Philosophy

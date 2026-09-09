@@ -58,7 +58,7 @@ just run k3s-inventory
 ### Run with custom inventory
 
 ```bash
-ansible-playbook -i inventory/production.yml site.yml --tags k3s-inventory
+ansible-playbook -i inventory/production.yml playbooks/site.yml --tags k3s-inventory
 ```
 
 

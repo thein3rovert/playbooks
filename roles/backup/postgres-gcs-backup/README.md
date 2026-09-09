@@ -73,7 +73,7 @@ None
         gcs_prefix: "postgres-backups-dev"
 ```
 
-### Using tags (in site.yml)
+### Using tags (in playbooks/site.yml)
 
 ```yaml
 - name: Run Postgres GCS Backup Role
@@ -88,7 +88,7 @@ None
 
 ```bash
 # Run the role
-ansible-playbook site.yml --tags postgres-backup
+ansible-playbook playbooks/site.yml --tags postgres-backup
 
 # Or create a dedicated playbook
 ansible-playbook playbooks/postgres-backup-sync.yml

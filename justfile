@@ -19,17 +19,17 @@ default:
 # Run all playbooks on production
 [group('playbooks')]
 all:
-    ansible-playbook -i inventory/production.yml site.yml
+    ansible-playbook -i inventory/production.yml playbooks/site.yml
 
 # Run all playbooks on dev
 [group('playbooks')]
 all-dev:
-    ansible-playbook -i inventory/dev.yml site.yml
+    ansible-playbook -i inventory/dev.yml playbooks/site.yml
 
 # Run on specific host (default: production, specify 'dev' for dev hosts)
 [group('playbooks')]
 host hostname env="production":
-    ansible-playbook -i inventory/{{ env }}.yml site.yml --limit {{ hostname }}
+    ansible-playbook -i inventory/{{ env }}.yml playbooks/site.yml --limit {{ hostname }}
 
 # ==============================
 #       ROLES
@@ -38,17 +38,17 @@ host hostname env="production":
 # Run a specific role on production
 [group('roles')]
 run role:
-    ansible-playbook -i inventory/production.yml site.yml --tags {{ role }}
+    ansible-playbook -i inventory/production.yml playbooks/site.yml --tags {{ role }}
 
 # Run a specific role on dev
 [group('roles')]
 run-dev role:
-    ansible-playbook -i inventory/dev.yml site.yml --tags {{ role }}
+    ansible-playbook -i inventory/dev.yml playbooks/site.yml --tags {{ role }}
 
 # Run a specific role on a specific host (default: production, add 'dev' for dev hosts)
 [group('roles')]
 run-host role host env="production":
-    ansible-playbook -i inventory/{{ env }}.yml site.yml --tags {{ role }} --limit {{ host }}
+    ansible-playbook -i inventory/{{ env }}.yml playbooks/site.yml --tags {{ role }} --limit {{ host }}
 
 # ==============================
 #       GITHUB RUNNER
@@ -66,32 +66,32 @@ playbook playbook host env="production":
 # Dry run all playbooks on production
 [group('dry-run')]
 dry-all:
-    ansible-playbook -i inventory/production.yml site.yml --check
+    ansible-playbook -i inventory/production.yml playbooks/site.yml --check
 
 # Dry run all playbooks on dev
 [group('dry-run')]
 dry-all-dev:
-    ansible-playbook -i inventory/dev.yml site.yml --check
+    ansible-playbook -i inventory/dev.yml playbooks/site.yml --check
 
 # Dry run on specific host (default: production, add 'dev' for dev hosts)
 [group('dry-run')]
 dry-host hostname env="production":
-    ansible-playbook -i inventory/{{ env }}.yml site.yml --limit {{ hostname }} --check
+    ansible-playbook -i inventory/{{ env }}.yml playbooks/site.yml --limit {{ hostname }} --check
 
 # Dry run a specific role on production
 [group('dry-run')]
 dry-run role:
-    ansible-playbook -i inventory/production.yml site.yml --tags {{ role }} --check
+    ansible-playbook -i inventory/production.yml playbooks/site.yml --tags {{ role }} --check
 
 # Dry run a specific role on dev
 [group('dry-run')]
 dry-run-dev role:
-    ansible-playbook -i inventory/dev.yml site.yml --tags {{ role }} --check
+    ansible-playbook -i inventory/dev.yml playbooks/site.yml --tags {{ role }} --check
 
 # Dry run a specific role on a specific host (default: production, add 'dev' for dev hosts)
 [group('dry-run')]
 dry-run-host role host env="production":
-    ansible-playbook -i inventory/{{ env }}.yml site.yml --tags {{ role }} --limit {{ host }} --check
+    ansible-playbook -i inventory/{{ env }}.yml playbooks/site.yml --tags {{ role }} --limit {{ host }} --check
 
 # ==============================
 #       INVENTORY
@@ -100,7 +100,7 @@ dry-run-host role host env="production":
 # List available roles
 [group('inventory')]
 list:
-    @ls -1 roles/ | grep -v README.md
+    @find roles -mindepth 2 -maxdepth 2 -type d -printf '%f\n' | sort
 
 # List hosts in inventory
 [group('inventory')]
@@ -114,7 +114,7 @@ list-hosts env="production":
 # Syntax check
 [group('validation')]
 syntax env="production":
-    ansible-playbook -i inventory/{{ env }}.yml site.yml --syntax-check
+    ansible-playbook -i inventory/{{ env }}.yml playbooks/site.yml --syntax-check
 
 # ==============================
 #       VAULT (Ansible Vault - Encryption)
@@ -157,35 +157,35 @@ rekey-secrets:
 # Check Vault status
 [group('hashicorp-vault')]
 vault-status:
-    ansible-playbook -i inventory/production.yml vault-manage.yml -e "vault_action=status"
+    ansible-playbook -i inventory/production.yml playbooks/vault-manage.yml -e "vault_action=status"
 
 # Restart Vault service
 [group('hashicorp-vault')]
 vault-restart:
-    ansible-playbook -i inventory/production.yml vault-manage.yml -e "vault_action=restart"
+    ansible-playbook -i inventory/production.yml playbooks/vault-manage.yml -e "vault_action=restart"
 
 # Unseal Vault (requires encrypted vault-secrets.yml)
 [group('hashicorp-vault')]
 vault-unseal:
-    ansible-playbook -i inventory/production.yml vault-manage.yml -e "vault_action=unseal" -e "@vars/vault-secrets.yml"
+    ansible-playbook -i inventory/production.yml playbooks/vault-manage.yml -e "vault_action=unseal" -e "@vars/vault-secrets.yml"
 
 # Restart and unseal Vault in one operation
 [group('hashicorp-vault')]
 vault-restart-unseal:
-    ansible-playbook -i inventory/production.yml vault-manage.yml -e "vault_action=restart_unseal" -e "@vars/vault-secrets.yml"
+    ansible-playbook -i inventory/production.yml playbooks/vault-manage.yml -e "vault_action=restart_unseal" -e "@vars/vault-secrets.yml"
 
 # Clean up disk space on Vault server
 [group('hashicorp-vault')]
 vault-disk-cleanup:
-    ansible-playbook -i inventory/production.yml vault-manage.yml -e "vault_action=disk_cleanup"
+    ansible-playbook -i inventory/production.yml playbooks/vault-manage.yml -e "vault_action=disk_cleanup"
 
 # Full recovery: cleanup, restart, and unseal
 [group('hashicorp-vault')]
 vault-recover:
     @echo "🔧 Step 1: Cleaning up disk space..."
-    @ansible-playbook -i inventory/production.yml vault-manage.yml -e "vault_action=disk_cleanup"
+    @ansible-playbook -i inventory/production.yml playbooks/vault-manage.yml -e "vault_action=disk_cleanup"
     @echo "🔄 Step 2: Restarting and unsealing Vault..."
-    @ansible-playbook -i inventory/production.yml vault-manage.yml -e "vault_action=restart_unseal" -e "@vars/vault-secrets.yml"
+    @ansible-playbook -i inventory/production.yml playbooks/vault-manage.yml -e "vault_action=restart_unseal" -e "@vars/vault-secrets.yml"
     @echo "✅ Vault recovery complete!"
 
 # ==============================
@@ -213,7 +213,7 @@ tailscale-status host env="production":
 # Restart Kestra service
 [group('kestra')]
 kestra-restart:
-    ansible-playbook -i inventory/production.yml site.yml --tags kestra --limit marcus
+    ansible-playbook -i inventory/production.yml playbooks/site.yml --tags kestra --limit marcus
 
 # ==============================
 #       MONITORING (PROMETHEUS)
@@ -222,27 +222,27 @@ kestra-restart:
 # Setup Prometheus monitoring on all production hosts
 [group('monitoring')]
 monitoring:
-    ansible-playbook -i inventory/production.yml site.yml --tags monitoring
+    ansible-playbook -i inventory/production.yml playbooks/site.yml --tags monitoring
 
 # Setup Prometheus monitoring on dev hosts
 [group('monitoring')]
 monitoring-dev:
-    ansible-playbook -i inventory/dev.yml site.yml --tags monitoring
+    ansible-playbook -i inventory/dev.yml playbooks/site.yml --tags monitoring
 
 # Setup monitoring on specific host (default: production, add 'dev' for dev hosts)
 [group('monitoring')]
 monitoring-host host env="production":
-    ansible-playbook -i inventory/{{ env }}.yml site.yml --tags monitoring --limit {{ host }}
+    ansible-playbook -i inventory/{{ env }}.yml playbooks/site.yml --tags monitoring --limit {{ host }}
 
 # Dry run monitoring setup on production
 [group('monitoring')]
 monitoring-dry:
-    ansible-playbook -i inventory/production.yml site.yml --tags monitoring --check
+    ansible-playbook -i inventory/production.yml playbooks/site.yml --tags monitoring --check
 
 # Dry run monitoring setup on specific host
 [group('monitoring')]
 monitoring-dry-host host env="production":
-    ansible-playbook -i inventory/{{ env }}.yml site.yml --tags monitoring --limit {{ host }} --check
+    ansible-playbook -i inventory/{{ env }}.yml playbooks/site.yml --tags monitoring --limit {{ host }} --check
 
 # ==============================
 #       KUBERNETES LEARNING
@@ -253,9 +253,9 @@ monitoring-dry-host host env="production":
 k8s-deploy section namespace="":
     #!/usr/bin/env bash
     if [ -n "{{ namespace }}" ]; then
-        ansible-playbook kubernetes/{{ section }}/deploy.yml -e "namespace_name={{ namespace }}"
+        ansible-playbook archive/kubernetes/{{ section }}/deploy.yml -e "namespace_name={{ namespace }}"
     else
-        ansible-playbook kubernetes/{{ section }}/deploy.yml
+        ansible-playbook archive/kubernetes/{{ section }}/deploy.yml
     fi
 
 # Dry run K8s deployment
@@ -263,15 +263,15 @@ k8s-deploy section namespace="":
 k8s-dry section namespace="":
     #!/usr/bin/env bash
     if [ -n "{{ namespace }}" ]; then
-        ansible-playbook kubernetes/{{ section }}/deploy.yml -e "namespace_name={{ namespace }}" --check
+        ansible-playbook archive/kubernetes/{{ section }}/deploy.yml -e "namespace_name={{ namespace }}" --check
     else
-        ansible-playbook kubernetes/{{ section }}/deploy.yml --check
+        ansible-playbook archive/kubernetes/{{ section }}/deploy.yml --check
     fi
 
 # Apply manifests directly with kubectl (skip Ansible)
 [group('kubernetes')]
 k8s-apply section:
-    kubectl apply -f kubernetes/{{ section }}/manifests/
+    kubectl apply -f archive/kubernetes/{{ section }}/manifests/
 
 # Delete namespace for a section (cleanup)
 [group('kubernetes')]
@@ -303,15 +303,15 @@ k8s-logs section pod:
 # List all K8s sections
 [group('kubernetes')]
 k8s-list:
-    @ls -1 kubernetes/ | grep -E '^[0-9]' | sort
+    @ls -1 archive/kubernetes/ | grep -E '^[0-9]' | sort
 
 # Deploy all sections in order (full learning path)
 [group('kubernetes')]
 k8s-all:
     @echo "🚀 Deploying all Kubernetes resources in order..."
-    @for section in $(ls -1 kubernetes/ | grep -E '^[0-9]' | sort); do \
+    @for section in $(ls -1 archive/kubernetes/ | grep -E '^[0-9]' | sort); do \
         echo "📦 Deploying $${section}..."; \
-        ansible-playbook kubernetes/$${section}/deploy.yml || exit 1; \
+        ansible-playbook archive/kubernetes/$${section}/deploy.yml || exit 1; \
     done
     @echo "✅ All sections deployed!"
 
@@ -319,7 +319,7 @@ k8s-all:
 [group('kubernetes')]
 k8s-clean-all:
     @echo "🗑️  Cleaning up all K8s learning namespaces..."
-    @for section in $(ls -1 kubernetes/ | grep -E '^[0-9]' | sort); do \
+    @for section in $(ls -1 archive/kubernetes/ | grep -E '^[0-9]' | sort); do \
         kubectl delete namespace $${section} --ignore-not-found=true; \
     done
     @echo "✅ Cleanup complete!"

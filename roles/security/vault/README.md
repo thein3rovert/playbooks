@@ -62,27 +62,27 @@ vault role
 ### Check Vault Status
 ```bash
 cd /home/thein3rovert/Documents/project/playbooks
-ansible-playbook vault-manage.yml -e "vault_action=status"
+ansible-playbook playbooks/vault-manage.yml -e "vault_action=status"
 ```
 
 ### Restart Vault Only
 ```bash
-ansible-playbook vault-manage.yml -e "vault_action=restart"
+ansible-playbook playbooks/vault-manage.yml -e "vault_action=restart"
 ```
 
 ### Unseal Vault (assumes already running)
 ```bash
-ansible-playbook vault-manage.yml -e "vault_action=unseal" --ask-vault-pass
+ansible-playbook playbooks/vault-manage.yml -e "vault_action=unseal" --ask-vault-pass
 ```
 
 ### Restart + Unseal (most common for recovery)
 ```bash
-ansible-playbook vault-manage.yml -e "vault_action=restart_unseal" --ask-vault-pass
+ansible-playbook playbooks/vault-manage.yml -e "vault_action=restart_unseal" --ask-vault-pass
 ```
 
 ### Disk Cleanup (run if disk is full)
 ```bash
-ansible-playbook vault-manage.yml -e "vault_action=disk_cleanup"
+ansible-playbook playbooks/vault-manage.yml -e "vault_action=disk_cleanup"
 ```
 
 ## Storing Unseal Keys Securely
@@ -103,13 +103,13 @@ ansible-vault edit vars/vault-secrets.yml
 
 3. Use in playbook:
 ```bash
-ansible-playbook vault-manage.yml -e "vault_action=restart_unseal" --ask-vault-pass
+ansible-playbook playbooks/vault-manage.yml -e "vault_action=restart_unseal" --ask-vault-pass
 ```
 
 ### Option 2: Pass Keys via Command Line (Less Secure)
 
 ```bash
-ansible-playbook vault-manage.yml \
+ansible-playbook playbooks/vault-manage.yml \
   -e "vault_action=restart_unseal" \
   -e "vault_unseal_keys=['key1','key2','key3']"
 ```

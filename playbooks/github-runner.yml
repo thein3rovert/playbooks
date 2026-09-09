@@ -6,7 +6,7 @@
   become: true
   gather_facts: true
   vars_files:
-    - ./vars/vault.yml
+    - ../vars/vault.yml
 
   vars:
     github_runner_token: "{{ lookup('env', 'GITHUB_RUNNER_TOKEN') }}"

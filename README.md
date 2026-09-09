@@ -2,6 +2,16 @@
 
 Ansible playbooks and roles for managing development and production infrastructure.
 
+## Architecture: State vs Operations
+
+This project separates automation into two playbook layers over a shared role library:
+
+- **State layer** — `playbooks/site.yml`: converges hosts to their declared config. Hosts opt into roles via their `enabled_roles` list in `host_vars`. Used for bootstrapping and periodic config runs. Contains no host-specific logic.
+- **Operations layer** — `playbooks/<use-case>.yml`: thin, named entrypoints (~10 lines) that import one role for one job — e.g. `postgres-backup-sync.yml`, `sync-sources.yml`. This is what the orchestrator (kestra) invokes. Exit code = job success.
+- **Role library** — `roles/<domain>/<role>`: the reusable units. Fat roles, thin playbooks.
+
+**Rules of thumb:** a playbook with more than ~20 lines of tasks wants to be a role. A role that knows about specific hosts wants that knowledge in `host_vars`. Playbooks never live inside `roles/`.
+
 ## Quick Start
 
 This project includes a `justfile` for simplified command execution. You can use either `just` commands or run `ansible-playbook` directly.
@@ -65,51 +75,62 @@ just dry-all-dev                          # Dry run all on dev
 
 #### Run all roles on production:
 ```bash
-ansible-playbook -i inventory/production.yml site.yml
+ansible-playbook -i inventory/production.yml playbooks/site.yml
 ```
 
 #### Run all roles on dev:
 ```bash
-ansible-playbook -i inventory/dev.yml site.yml
+ansible-playbook -i inventory/dev.yml playbooks/site.yml
 ```
 
 #### Run specific role with tags:
 ```bash
-ansible-playbook -i inventory/production.yml site.yml --tags backup
+ansible-playbook -i inventory/production.yml playbooks/site.yml --tags backup
 ```
 
 #### Run on specific host:
 ```bash
-ansible-playbook -i inventory/production.yml site.yml --limit bellamy
+ansible-playbook -i inventory/production.yml playbooks/site.yml --limit bellamy
 ```
 
 #### Run specific role on specific host:
 ```bash
-ansible-playbook -i inventory/production.yml site.yml --limit bellamy --tags backup
+ansible-playbook -i inventory/production.yml playbooks/site.yml --limit bellamy --tags backup
 ```
 
 ## Directory Structure
 
+Roles are organized by domain (see `ROLES.md` for the governance standard). `ansible.cfg` `roles_path` lists every domain directory so roles are always referenced by flat name — `site.yml`, `import_role`, and `enabled_roles` never use paths.
+
 ```
 .
-├── ansible.cfg              # Ansible configuration
-├── site.yml                 # Main playbook
+├── ansible.cfg              # Ansible configuration (roles_path covers all domains)
 ├── inventory/               # Inventory files and variables
 │   ├── production.yml       # Production hosts
 │   ├── dev.yml              # Development hosts
 │   ├── localhost.yml        # Local execution
 │   ├── group_vars/          # Group-level variables
-│   └── host_vars/           # Host-specific variables
-├── roles/                   # Ansible roles
-│   ├── backup/              # Backup configuration
-│   ├── nix/                 # Nix package manager setup
-│   ├── systemd/             # Systemd service management
-│   ├── tailscale/           # Tailscale VPN setup
-│   └── user/                # User management
-└── vars/                    # Additional variables
-    ├── vault.yml            # Encrypted secrets
-    └── tailscale.yml        # Tailscale configuration
+│   └── host_vars/           # Host-specific variables (incl. enabled_roles)
+├── playbooks/               # ALL playbooks live here
+│   ├── playbooks/site.yml             # State layer: hosts + enabled_roles convergence
+│   ├── postgres-backup-sync.yml   # Operations layer: thin use-case entrypoints
+│   └── sync-sources.yml     # (what the orchestrator invokes)
+├── roles/                   # Role library, organized by domain
+│   ├── base/                # bootstrap, user, nix, systemd, ping
+│   ├── networking/          # tailscale
+│   ├── storage/             # nfs-server, longhorn
+│   ├── backup/              # backup, postgres-gcs-backup, sync-sources
+│   ├── observability/       # prometheus, k3s-inventory
+│   ├── apps/                # kestra, linkding, github-runner
+│   ├── kubernetes/          # argocd, k8s-prereqs
+│   └── security/            # vault
+├── vars/                    # Additional variables
+│   ├── vault.yml            # Encrypted secrets
+│   └── tailscale.yml        # Tailscale configuration
+└── archive/                 # Non-production learning material (k8s course etc.)
 ```
+
+> Note: the migration to this exact layout is tracked as task **PLB-007** in this project's backlog. The structure and conventions described here are the standard for all new work regardless.
 
 ## Inventory
 
@@ -128,34 +149,33 @@ topology remains represented by the `k3s_server` and `k3s_nodes` groups.
 
 ## Available Roles
 
-### Backup
-Configures backup tasks for servers.
-```bash
-ansible-playbook -i inventory/production.yml site.yml --tags backup
-```
+Organized by domain — run via tags: `--tags <role-name>` (add the domain tag to run a whole domain, e.g. `--tags backup`).
 
-### Nix
-Installs and configures Nix package manager.
-```bash
-ansible-playbook -i inventory/production.yml site.yml --tags nix
-```
+| Domain | Role | Purpose |
+| --- | --- | --- |
+| base | `bootstrap` | Initial host setup |
+| base | `user` | User accounts and permissions |
+| base | `nix` | Nix package manager setup |
+| base | `systemd` | Systemd service management |
+| base | `ping` | Connectivity check |
+| networking | `tailscale` | Tailscale VPN |
+| storage | `nfs-server` | NFS server setup |
+| storage | `longhorn` | Longhorn distributed storage (k3s) |
+| backup | `backup` | Backup configuration |
+| backup | `postgres-gcs-backup` | Postgres backups to GCS |
+| observability | `prometheus` | Monitoring |
+| observability | `k3s-inventory` | K3s cluster reporting |
+| apps | `kestra` | Kestra orchestration |
+| apps | `linkding` | Linkding bookmarks |
+| apps | `github-runner` | GitHub Actions runner |
+| kubernetes | `argocd` | ArgoCD gitops |
+| kubernetes | `k8s-prereqs` | Kubernetes prerequisites |
+| security | `vault` | Secrets management |
 
-### Systemd
-Manages systemd services and configurations.
-```bash
-ansible-playbook -i inventory/production.yml site.yml --tags systemd
-```
+Example:
 
-### Tailscale
-Sets up Tailscale VPN connections.
 ```bash
-ansible-playbook -i inventory/production.yml site.yml --tags tailscale
-```
-
-### User
-Manages user accounts and permissions.
-```bash
-ansible-playbook -i inventory/production.yml site.yml --tags user
+ansible-playbook -i inventory/production.yml playbooks/site.yml --tags nfs-server
 ```
 
 ## Common Operations
@@ -194,22 +214,22 @@ just rekey-vault          # Change vault password
 
 #### Check what would change (dry run):
 ```bash
-ansible-playbook -i inventory/production.yml site.yml --check
+ansible-playbook -i inventory/production.yml playbooks/site.yml --check
 ```
 
 #### Run with verbose output:
 ```bash
-ansible-playbook -i inventory/production.yml site.yml -v
+ansible-playbook -i inventory/production.yml playbooks/site.yml -v
 ```
 
 #### Run with become password prompt:
 ```bash
-ansible-playbook -i inventory/production.yml site.yml --ask-become-pass
+ansible-playbook -i inventory/production.yml playbooks/site.yml --ask-become-pass
 ```
 
 #### Run with vault password prompt:
 ```bash
-ansible-playbook -i inventory/production.yml site.yml --ask-vault-pass
+ansible-playbook -i inventory/production.yml playbooks/site.yml --ask-vault-pass
 ```
 
 #### List all hosts in inventory:
@@ -219,12 +239,12 @@ ansible-inventory -i inventory/production.yml --list
 
 #### List all tags:
 ```bash
-ansible-playbook -i inventory/production.yml site.yml --list-tags
+ansible-playbook -i inventory/production.yml playbooks/site.yml --list-tags
 ```
 
 #### List all tasks:
 ```bash
-ansible-playbook -i inventory/production.yml site.yml --list-tasks
+ansible-playbook -i inventory/production.yml playbooks/site.yml --list-tasks
 ```
 
 ## Configuration
@@ -242,7 +262,7 @@ The `ansible.cfg` file contains default settings. Key configurations:
 1. **Choose a secure Vault password workflow:**
    ```bash
    # Interactive (recommended for local use)
-   ansible-playbook -i inventory/production.yml site.yml --ask-vault-pass
+   ansible-playbook -i inventory/production.yml playbooks/site.yml --ask-vault-pass
 
    # Or point Ansible to a protected file or password-client script
    # stored outside this repository.
@@ -281,12 +301,12 @@ ansible-vault decrypt vars/vault.yml
 
 ### Testing changes locally:
 ```bash
-ansible-playbook -i inventory/localhost.yml site.yml --tags <role>
+ansible-playbook -i inventory/localhost.yml playbooks/site.yml --tags <role>
 ```
 
 ### Testing on dev environment:
 ```bash
-ansible-playbook -i inventory/dev.yml site.yml --check
+ansible-playbook -i inventory/dev.yml playbooks/site.yml --check
 ```
 
 ## Requirements

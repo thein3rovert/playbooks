@@ -1,6 +1,5 @@
 ---
-# Site-wide playbook - Run all configurations using roles
-# Usage: ansible-playbook site.yml --ask-become-pass --ask-vault-pass
+# Site-wide playbook. Each host opts into general roles through enabled_roles.
 
 - name: Configure System
   hosts: all
@@ -8,47 +7,55 @@
   gather_facts: true
   become: true
   vars_files:
-    - ./vars/vault.yml
+    - ../vars/vault.yml
 
   tasks:
     - name: Run Bootstrap Role
       ansible.builtin.import_role:
         name: bootstrap
+      when: "'bootstrap' in enabled_roles | default([])"
       tags: bootstrap
 
     - name: Run Ping Role
       ansible.builtin.import_role:
         name: ping
+      when: "'ping' in enabled_roles | default([])"
       tags: ping
 
     - name: Run Nix Role
       ansible.builtin.import_role:
         name: nix
+      when: "'nix' in enabled_roles | default([])"
       tags: nix
 
     - name: Run Systemd Role
       ansible.builtin.import_role:
         name: systemd
+      when: "'systemd' in enabled_roles | default([])"
       tags: systemd
 
     - name: Run Tailscale role
       ansible.builtin.import_role:
         name: tailscale
+      when: "'tailscale' in enabled_roles | default([])"
       tags: tailscale
 
     - name: Run User role
       ansible.builtin.import_role:
         name: user
+      when: "'user' in enabled_roles | default([])"
       tags: user
 
     - name: Run Backup Role
       ansible.builtin.import_role:
         name: backup
+      when: "'backup' in enabled_roles | default([])"
       tags: backup
 
     - name: Run Postgres GCS Backup Role
       ansible.builtin.import_role:
         name: postgres-gcs-backup
+      when: "'postgres-gcs-backup' in enabled_roles | default([])"
       tags:
         - postgres-backup
         - backup
@@ -57,19 +64,28 @@
     - name: Run GitHub Runner Role
       ansible.builtin.import_role:
         name: github-runner
+      when: "'github-runner' in enabled_roles | default([])"
       tags: github-runner
 
     - name: Run Kestra Role
       ansible.builtin.import_role:
         name: kestra
+      when: "'kestra' in enabled_roles | default([])"
       tags: kestra
 
     - name: Run Prometheus Role
       ansible.builtin.import_role:
         name: prometheus
+      when: "'prometheus' in enabled_roles | default([])"
       tags: 
         - prometheus
         - monitoring
+
+    - name: Run NFS Server Role
+      ansible.builtin.import_role:
+        name: nfs-server
+      when: "'nfs-server' in enabled_roles | default([])"
+      tags: nfs-server
 
 # Kubernetes deployments
 # Requirements: ansible-galaxy collection install kubernetes.core
@@ -78,7 +94,7 @@
   gather_facts: false
   become: true
   vars_files:
-    - ./vars/vault.yml
+    - ../vars/vault.yml
   tags:
     - kubernetes
     - k8s
@@ -116,7 +132,7 @@
   gather_facts: true
   become: true
   vars_files:
-    - ./vars/vault.yml
+    - ../vars/vault.yml
   tags:
     - k3s-inventory
     - k3s-monitoring
