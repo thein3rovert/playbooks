@@ -72,6 +72,12 @@ sync host="nixos_host" env="localhost":
 sync-dry host="nixos_host" env="localhost":
     ansible-playbook -i inventory/{{ env }}.yml playbooks/sync-sources.yml --limit {{ host }} --check
 
+# Test the nixos source sync directly on the machine running this repository.
+# Kestra uses the normal SSH-based `sync` recipe instead.
+[group('backup')]
+sync-local:
+    ansible-playbook -i inventory/localhost.yml playbooks/sync-sources.yml --limit nixos_host -e ansible_connection=local -e ansible_host=localhost
+
 # ==============================
 #       DRY RUN
 # ==============================
