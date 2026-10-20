@@ -99,6 +99,7 @@ all:
             - common
             - user
             - hardening
+            - tailscale
     # Kubernetes cluster
 
     # K3S Server has been migrated to a dedicated
