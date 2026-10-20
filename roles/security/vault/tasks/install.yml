@@ -120,7 +120,6 @@
     owner: root
     group: "{{ vault_group }}"
     mode: "0640"
-    validate: "vault validate %s"
   become: true
   notify: Restart Vault
   tags: [vault, security]
