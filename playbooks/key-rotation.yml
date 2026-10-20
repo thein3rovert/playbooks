@@ -1,0 +1,83 @@
+---
+# Tailscale key rotation — operations entrypoint (use-case playbook).
+# Runs the rotation job (jobs/tailscale-key-rotation in infrastructure repo)
+# on the controller. Invoked by Kestra on schedule or manually.
+#
+# SAFE DEFAULT: dry-run. Pass -e rotation_dry_run=false to allow changes.
+#
+# Required:
+#   -e rotation_script_path=/path/to/jobs/tailscale-key-rotation/src/rotate.py
+# Auth:
+#   Tailscale API token comes from vars/vault.yml (tailscale_api_token).
+#   GCP access via Application Default Credentials (gcloud login locally,
+#   or GOOGLE_APPLICATION_CREDENTIALS in automation).
+#   Python dependency: google-cloud-secret-manager (pip install -r requirements).
+
+- name: Rotate Tailscale auth key
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars_files:
+    - ../vars/vault.yml
+
+  vars:
+    rotation_dry_run: true
+    rotation_threshold_days: 14
+    rotation_gcp_project: "{{ gcp_project_id | default('') }}"
+    rotation_secret_id: "tailscale-authkey"
+    rotation_tailnet: "{{ tailscale_tailnet }}"
+    rotation_key_ttl_seconds: 7776000
+    rotation_key_tags: ""
+    rotation_revoke_previous: false
+    rotation_notify_webhook_url: ""
+
+  tasks:
+    - name: Validate rotation inputs
+      ansible.builtin.assert:
+        that:
+          - rotation_script_path is defined
+          - rotation_gcp_project | string | trim | length > 0
+          - rotation_tailnet | string | trim | length > 0
+          - tailscale_api_token is defined
+        fail_msg: >-
+          Provide rotation_script_path, a GCP project (rotation_gcp_project or
+          gcp_project_id), and ensure tailscale_api_token exists in vault.yml.
+      tags: key-rotation
+
+    - name: Check rotation script exists
+      ansible.builtin.stat:
+        path: "{{ rotation_script_path }}"
+      register: rotation_script
+      tags: key-rotation
+
+    - name: Require rotation script
+      ansible.builtin.assert:
+        that: rotation_script.stat.exists
+        fail_msg: "rotation_script_path not found: {{ rotation_script_path }}"
+      tags: key-rotation
+
+    - name: Run key rotation (dry-run by default)
+      ansible.builtin.command:
+        cmd: >-
+          python3 {{ rotation_script_path | quote }}
+      environment:
+        GCP_PROJECT: "{{ rotation_gcp_project }}"
+        SECRET_ID: "{{ rotation_secret_id }}"
+        TAILNET: "{{ rotation_tailnet }}"
+        TAILSCALE_API_TOKEN: "{{ tailscale_api_token }}"
+        ROTATION_THRESHOLD_DAYS: "{{ rotation_threshold_days }}"
+        KEY_TTL_SECONDS: "{{ rotation_key_ttl_seconds }}"
+        KEY_TAGS: "{{ rotation_key_tags }}"
+        DRY_RUN: "{{ rotation_dry_run }}"
+        REVOKE_PREVIOUS: "{{ rotation_revoke_previous }}"
+        NOTIFY_WEBHOOK_URL: "{{ rotation_notify_webhook_url }}"
+      register: rotation_out
+      changed_when: "'rotated' in rotation_out.stdout"
+      failed_when: rotation_out.rc not in [0, 2]
+      tags: key-rotation
+
+    - name: Show rotation result
+      ansible.builtin.debug:
+        msg: "{{ rotation_out.stdout_lines | default([]) }}"
+      tags: key-rotation
