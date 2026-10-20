@@ -33,13 +33,39 @@
   become: true
   tags: [vault, security]
 
-- name: Download HashiCorp GPG key
+- name: Download HashiCorp GPG key (ASCII)
   ansible.builtin.get_url:
     url: "{{ vault_gpg_url }}"
-    dest: /usr/share/keyrings/hashicorp-archive-keyring.gpg
+    dest: /tmp/hashicorp-archive-keyring.asc
     owner: root
     group: root
     mode: "0644"
+  become: true
+  tags: [vault, security]
+
+- name: Check existing keyring format
+  ansible.builtin.command:
+    cmd: file /usr/share/keyrings/hashicorp-archive-keyring.gpg
+  register: vault_keyring_file
+  changed_when: false
+  failed_when: false
+  become: true
+  tags: [vault, security]
+
+- name: Remove incorrectly formatted ASCII keyring
+  ansible.builtin.file:
+    path: /usr/share/keyrings/hashicorp-archive-keyring.gpg
+    state: absent
+  become: true
+  when:
+    - vault_keyring_file.rc == 0
+    - '"PGP public key block" in vault_keyring_file.stdout'
+  tags: [vault, security]
+
+- name: Dearmor HashiCorp GPG key
+  ansible.builtin.command:
+    cmd: gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg /tmp/hashicorp-archive-keyring.asc
+    creates: /usr/share/keyrings/hashicorp-archive-keyring.gpg
   become: true
   tags: [vault, security]
 
