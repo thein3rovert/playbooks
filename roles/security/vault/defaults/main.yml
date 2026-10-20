@@ -7,7 +7,8 @@
 vault_install_enabled: false
 
 # Pinned version for repeatability. Override per host when upgrading.
-vault_version: "1.18.2-1"
+# Note: 1.18.x has no noble build; 1.21.x is the newest 1.x on noble.
+vault_version: "1.21.4-1"
 vault_apt_repo: "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com {{ ansible_facts.distribution_release }} main"
 vault_gpg_url: https://apt.releases.hashicorp.com/gpg
 
