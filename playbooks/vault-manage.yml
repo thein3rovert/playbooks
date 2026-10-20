@@ -11,7 +11,7 @@
 #   ansible-playbook vault-manage.yml -e "vault_action=restart_unseal" --ask-vault-pass  # if keys stored in vault.yml
 
 - name: Manage Vault Server
-  hosts: becca
+  hosts: srv-prod-01
   gather_facts: true
   become: true
   vars:
