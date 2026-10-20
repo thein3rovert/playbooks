@@ -18,7 +18,7 @@ cloud_machine_type: e2-micro
 gcp_project: ""
 gcp_preserve_oslogin: true
 
-# Baseline opt-in. Order in site.yml: bootstrap -> common -> user -> hardening.
+# Baseline opt-in. Order in site.yml: bootstrap -> common -> user -> hardening -> vault.
 # hardening stays installed but SSH/firewall sub-tasks default OFF.
 enabled_roles:
   - bootstrap
@@ -26,6 +26,7 @@ enabled_roles:
   - user
   - hardening
   - tailscale
+  - vault
 
 # Shared baseline tunables (override group defaults only when needed).
 default_timezone: Europe/London
@@ -36,3 +37,13 @@ common_set_hostname: false
 hardening_unattended_upgrades_enabled: true
 hardening_ssh_enabled: false
 hardening_firewall_enabled: false
+
+# Vault single-node (PLB-011): HTTP on localhost + tailnet (WireGuard encrypted).
+# TLS termination at Vault comes later with certs; unseal keys stay in Ansible Vault.
+vault_install_enabled: true
+vault_addr: "http://127.0.0.1:8200"
+vault_api_addr: "http://100.92.136.66:8200"
+vault_cluster_addr: "https://100.92.136.66:8201"
+vault_listener_addresses:
+  - "127.0.0.1:8200"
+  - "100.92.136.66:8200"

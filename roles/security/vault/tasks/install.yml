@@ -1,0 +1,127 @@
+---
+# Vault install — idempotent single-node Raft setup for Debian-family hosts.
+# Safe to rerun. Never touches unseal keys or tokens.
+
+- name: Skip install on unsupported platforms
+  ansible.builtin.debug:
+    msg: "Skipping Vault install on {{ ansible_facts.distribution | default('unknown') }} (Debian family only)."
+  when: ansible_facts.os_family != 'Debian'
+  tags: [vault, security]
+
+- name: Stop install on unsupported platforms
+  ansible.builtin.meta: end_role
+  when: ansible_facts.os_family != 'Debian'
+
+- name: Install Vault prerequisites
+  ansible.builtin.apt:
+    name:
+      - gnupg
+      - lsb-release
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  become: true
+  tags: [vault, security]
+
+- name: Create HashiCorp keyring directory
+  ansible.builtin.file:
+    path: /usr/share/keyrings
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+  tags: [vault, security]
+
+- name: Download HashiCorp GPG key
+  ansible.builtin.get_url:
+    url: "{{ vault_gpg_url }}"
+    dest: /usr/share/keyrings/hashicorp-archive-keyring.gpg
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+  tags: [vault, security]
+
+- name: Add HashiCorp apt repository
+  ansible.builtin.deb822_repository:
+    name: hashicorp
+    types: deb
+    uris: https://apt.releases.hashicorp.com
+    suites: "{{ ansible_facts.distribution_release }}"
+    components: main
+    signed_by: /usr/share/keyrings/hashicorp-archive-keyring.gpg
+    state: present
+    enabled: true
+  become: true
+  tags: [vault, security]
+
+- name: Install pinned Vault package
+  ansible.builtin.apt:
+    name: "vault={{ vault_version }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+    allow_downgrade: true
+  become: true
+  notify: Restart Vault
+  tags: [vault, security]
+
+- name: Create Vault data directory
+  ansible.builtin.file:
+    path: "{{ vault_data_dir }}"
+    state: directory
+    owner: "{{ vault_user }}"
+    group: "{{ vault_group }}"
+    mode: "0750"
+  become: true
+  tags: [vault, security]
+
+- name: Create Vault config directory
+  ansible.builtin.file:
+    path: "{{ vault_config_path | dirname }}"
+    state: directory
+    owner: root
+    group: "{{ vault_group }}"
+    mode: "0750"
+  become: true
+  tags: [vault, security]
+
+- name: Deploy Vault server configuration
+  ansible.builtin.template:
+    src: vault.hcl.j2
+    dest: "{{ vault_config_path }}"
+    owner: root
+    group: "{{ vault_group }}"
+    mode: "0640"
+    validate: "vault validate %s"
+  become: true
+  notify: Restart Vault
+  tags: [vault, security]
+
+- name: Enable and start Vault service
+  ansible.builtin.systemd:
+    name: "{{ vault_service_name }}"
+    state: started
+    enabled: true
+    daemon_reload: true
+  become: true
+  tags: [vault, security]
+
+- name: Wait for Vault API to respond
+  ansible.builtin.uri:
+    url: "{{ vault_addr }}/v1/sys/health"
+    status_code: [200, 429, 472, 473, 501, 503]
+  register: vault_health
+  retries: 12
+  delay: 5
+  until: vault_health is succeeded
+  changed_when: false
+  failed_when: false
+  tags: [vault, security]
+
+- name: Report Vault health standby state
+  ansible.builtin.debug:
+    msg: "Vault API at {{ vault_addr }} returned {{ vault_health.status | default('no response') }} (200 active, 429 standby, 472/473 sealed/uninit — all expected post-install)."
+  when: vault_health is succeeded
+  tags: [vault, security]

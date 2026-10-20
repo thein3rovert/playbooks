@@ -5,3 +5,11 @@
     name: systemd-journald
     state: restarted
   become: true
+
+- name: Restart Vault
+  ansible.builtin.systemd:
+    name: "{{ vault_service_name }}"
+    state: restarted
+    enabled: true
+    daemon_reload: true
+  become: true

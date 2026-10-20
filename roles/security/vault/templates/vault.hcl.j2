@@ -1,0 +1,18 @@
+# Vault single-node Raft configuration.
+# Managed by Ansible — edits will be overwritten.
+storage "raft" {
+  path    = "{{ vault_data_dir }}"
+  node_id = "{{ inventory_hostname }}"
+}
+
+{% for addr in vault_listener_addresses %}
+listener "tcp" {
+  address     = "{{ addr }}"
+  tls_disable = {{ vault_tls_disable }}
+}
+{% endfor %}
+
+api_addr      = "{{ vault_api_addr }}"
+cluster_addr  = "{{ vault_cluster_addr }}"
+ui            = {{ vault_ui | bool | lower }}
+disable_mlock = {{ vault_disable_mlock | bool | lower }}

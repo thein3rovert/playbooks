@@ -62,6 +62,14 @@
         - hardening
         - security
 
+    - name: Run Vault Role
+      ansible.builtin.import_role:
+        name: vault
+      when: "'vault' in enabled_roles | default([])"
+      tags:
+        - vault
+        - security
+
     - name: Run Backup Role
       ansible.builtin.import_role:
         name: backup

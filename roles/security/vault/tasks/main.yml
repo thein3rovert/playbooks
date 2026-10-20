@@ -1,26 +1,31 @@
 ---
-# Vault management tasks
+# Vault role: install state (site.yml) + manage operations (vault-manage.yml).
+- name: Include install tasks for state-managed hosts
+  ansible.builtin.include_tasks: install.yml
+  when: vault_install_enabled | default(false) | bool
+  tags: [vault, security]
+
 - name: Include restart task
   ansible.builtin.include_tasks: restart.yml
-  when: vault_action == "restart"
+  when: vault_action | default('') == "restart"
   tags: restart
 
 - name: Include unseal task
   ansible.builtin.include_tasks: unseal.yml
-  when: vault_action == "unseal"
+  when: vault_action | default('') == "unseal"
   tags: unseal
 
 - name: Include restart and unseal task
   ansible.builtin.include_tasks: restart_and_unseal.yml
-  when: vault_action == "restart_unseal"
+  when: vault_action | default('') == "restart_unseal"
   tags: restart_unseal
 
 - name: Include status task
   ansible.builtin.include_tasks: status.yml
-  when: vault_action == "status"
+  when: vault_action | default('') == "status"
   tags: status
 
 - name: Include disk cleanup task
   ansible.builtin.include_tasks: disk_cleanup.yml
-  when: vault_action == "disk_cleanup"
+  when: vault_action | default('') == "disk_cleanup"
   tags: disk_cleanup

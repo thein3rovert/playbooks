@@ -1,9 +1,35 @@
 ---
-# Vault role defaults
-vault_addr: "http://192.168.0.101:8200"
-vault_config_path: "/etc/vault.d/vault.hcl"
-vault_service_name: "vault"
+# HashiCorp Vault install defaults — single-node Raft, reusable for dedicated VMs.
+# Secrets (unseal keys, tokens) stay in vars/vault.yml or env, never here.
 
-# Unseal keys should be provided via extra-vars or vault file
-# Example: ansible-playbook playbooks/vault-manage.yml --extra-vars "vault_unseal_keys=['key1','key2','key3']"
+# Install toggle: set true in host_vars for state-managed hosts.
+# Operations playbook (vault-manage.yml) leaves this false.
+vault_install_enabled: false
+
+# Pinned version for repeatability. Override per host when upgrading.
+vault_version: "1.18.2-1"
+vault_apt_repo: "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com {{ ansible_facts.distribution_release }} main"
+vault_gpg_url: https://apt.releases.hashicorp.com/gpg
+
+# Runtime user, paths, addresses.
+vault_user: vault
+vault_group: vault
+vault_data_dir: /opt/vault/data
+vault_config_path: /etc/vault.d/vault.hcl
+vault_service_name: vault
+vault_addr: "http://127.0.0.1:8200"
+vault_api_addr: "{{ vault_addr }}"
+vault_cluster_addr: "https://127.0.0.1:8201"
+
+# Listener: bind localhost only by default; add tailnet IP per host via
+# vault_listener_addresses (e.g. ["127.0.0.1:8200", "100.92.136.66:8200"]).
+# HTTP over tailnet is acceptable (WireGuard encrypted); set vault_tls_disable: 0
+# with certs when you need TLS termination at Vault.
+vault_tls_disable: 1
+vault_listener_addresses:
+  - "127.0.0.1:8200"
+vault_ui: true
+vault_disable_mlock: true
+
+# Existing manage defaults (unchanged).
 vault_unseal_keys: []
