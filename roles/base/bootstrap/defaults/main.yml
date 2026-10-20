@@ -9,6 +9,10 @@ bootstrap_upgrade_dist: true
 # Apt cache validity in seconds.
 bootstrap_cache_valid_time: 3600
 
+# Seconds to wait for dpkg/apt locks (fresh cloud VMs often run
+# unattended-upgrades on first boot).
+bootstrap_lock_timeout: 300
+
 # Essential packages installed on every managed VM.
 # Mirrors common_packages so group_vars stays the single source of truth;
 # hosts can override via bootstrap_packages_extra.

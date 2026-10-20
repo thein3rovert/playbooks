@@ -20,6 +20,7 @@
   ansible.builtin.apt:
     update_cache: true
     cache_valid_time: "{{ bootstrap_cache_valid_time }}"
+    lock_timeout: "{{ bootstrap_lock_timeout }}"
   become: true
   tags: [bootstrap, base]
 
@@ -28,6 +29,7 @@
     upgrade: dist
     autoremove: true
     autoclean: true
+    lock_timeout: "{{ bootstrap_lock_timeout }}"
   become: true
   when: bootstrap_upgrade_dist | bool
   tags: [bootstrap, base]
@@ -36,5 +38,6 @@
   ansible.builtin.apt:
     name: "{{ (bootstrap_packages + bootstrap_packages_extra) | unique }}"
     state: present
+    lock_timeout: "{{ bootstrap_lock_timeout }}"
   become: true
   tags: [bootstrap, base]
