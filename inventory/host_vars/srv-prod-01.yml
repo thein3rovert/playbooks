@@ -5,10 +5,10 @@
 #   just dry-run-host user srv-prod-01
 # Keep cloud / host specifics here — reusable logic stays in roles.
 
-# Connection — GCP images boot with a provider user; start as root via
-# OS Login / metadata SSH, switch to thein3rovert once `user` converges.
+# Connection — GCP Ubuntu images boot as `ubuntu`; use that for initial
+# bootstrap, switch to thein3rovert once `user` converges.
 # Note: ansible_host lives in inventory/production.yml (single source).
-ansible_user: root
+ansible_user: ubuntu
 ansible_python_interpreter: /usr/bin/python3
 
 # Cloud identity (documentation only, no secrets).
