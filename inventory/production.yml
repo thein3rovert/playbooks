@@ -88,9 +88,10 @@ all:
             - prometheus
             - kestra-worker
         # GCP baseline host — Ubuntu 24.04, us-central1-a.
-        # Set ansible_host to external or Tailscale IP; details in host_vars/srv-prod-01.yml.
+        # Live IP is NOT committed. Pass at runtime, e.g.:
+        # ansible-playbook -i inventory/production.yml playbooks/site.yml --limit srv-prod-01 -e ansible_host=<LIVE_IP>
         srv-prod-01:
-          ansible_host: 34.0.0.0
+          ansible_host: 192.0.2.10
           ansible_user: root
           ansible_python_interpreter: /usr/bin/python3
           enabled_roles:
