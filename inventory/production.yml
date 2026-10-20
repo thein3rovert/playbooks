@@ -88,10 +88,9 @@ all:
             - prometheus
             - kestra-worker
         # GCP baseline host — Ubuntu 24.04, us-central1-a.
-        # Live IP is NOT committed. Pass at runtime, e.g.:
-        # ansible-playbook -i inventory/production.yml playbooks/site.yml --limit srv-prod-01 -e ansible_host=<LIVE_IP>
+        # On tailnet now; live public IP only needed pre-Tailscale via -e ansible_host.
         srv-prod-01:
-          ansible_host: 192.0.2.10
+          ansible_host: 100.92.136.66
           ansible_user: thein3rovert
           ansible_python_interpreter: /usr/bin/python3
           enabled_roles:
