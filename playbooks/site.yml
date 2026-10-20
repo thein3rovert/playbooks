@@ -87,6 +87,12 @@
       when: "'nfs-server' in enabled_roles | default([])"
       tags: nfs-server
 
+    - name: Run Kestra Worker Role
+      ansible.builtin.import_role:
+        name: kestra-worker
+      when: "'kestra-worker' in enabled_roles | default([])"
+      tags: kestra-worker
+
 # Kubernetes deployments
 # Requirements: ansible-galaxy collection install kubernetes.core
 - name: Deploy Kubernetes Applications

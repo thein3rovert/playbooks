@@ -1,0 +1,11 @@
+# Kestra worker defaults
+kestra_version: "latest"
+kestra_server_url: "http://100.94.20.21:8090"
+kestra_postgres_host: "100.105.217.77"
+kestra_postgres_db: "kestra"
+kestra_postgres_user: "kestra"
+# Set via vault: kestra_postgres_password
+kestra_worker_images:
+  - "hashicorp/terraform:1.9"
+  - "willhallonline/ansible:latest"
+  - "alpine:latest"
