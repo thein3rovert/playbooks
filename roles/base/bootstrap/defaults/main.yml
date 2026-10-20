@@ -1,0 +1,28 @@
+---
+# Bootstrap role defaults — initial apt setup for Debian-family cloud VMs.
+# Override in group_vars / host_vars, never hardcode hosts in the role.
+
+# Whether to run a dist upgrade on first converge. Keep true for fresh VMs,
+# set false for slow / metered runs.
+bootstrap_upgrade_dist: true
+
+# Apt cache validity in seconds.
+bootstrap_cache_valid_time: 3600
+
+# Essential packages installed on every managed VM.
+# Mirrors common_packages so group_vars stays the single source of truth;
+# hosts can override via bootstrap_packages_extra.
+bootstrap_packages:
+  - vim
+  - curl
+  - wget
+  - git
+  - htop
+
+# Additional per-host packages without overriding the base list.
+bootstrap_packages_extra: []
+
+# Supported OS families. Role fails fast elsewhere to avoid
+# running apt tasks on NixOS and similar declarative hosts.
+bootstrap_supported_os_families:
+  - Debian

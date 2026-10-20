@@ -16,6 +16,14 @@
       when: "'bootstrap' in enabled_roles | default([])"
       tags: bootstrap
 
+    - name: Run Common Role
+      ansible.builtin.import_role:
+        name: common
+      when: "'common' in enabled_roles | default([])"
+      tags:
+        - common
+        - base
+
     - name: Run Ping Role
       ansible.builtin.import_role:
         name: ping
@@ -45,6 +53,14 @@
         name: user
       when: "'user' in enabled_roles | default([])"
       tags: user
+
+    - name: Run Hardening Role
+      ansible.builtin.import_role:
+        name: hardening
+      when: "'hardening' in enabled_roles | default([])"
+      tags:
+        - hardening
+        - security
 
     - name: Run Backup Role
       ansible.builtin.import_role:

@@ -1,0 +1,32 @@
+---
+# Hardening role defaults — all disruptive changes OFF by default.
+# Enable explicitly per host after testing access + recovery.
+
+# Automatic security updates (non-disruptive, safe default ON for Debian).
+hardening_unattended_upgrades_enabled: true
+hardening_unattended_upgrades_package: unattended-upgrades
+
+# SSH extra hardening — OFF by default. The `user` role already owns
+# canonical SSH hardening (keys, PasswordAuthentication no, AllowUsers).
+# Only enable this after `user` passes and you have a tested recovery path.
+# Never enable on hosts using GCE OS Login unless you explicitly opt in.
+hardening_ssh_enabled: false
+hardening_ssh_config_path: /etc/ssh/sshd_config
+hardening_ssh_binary: /usr/sbin/sshd
+hardening_ssh_allow_users: ""
+hardening_ssh_max_auth_tries: 3
+hardening_ssh_permit_root_login: "no"
+hardening_ssh_password_auth: "no"
+hardening_preserve_gce_oslogin: true
+
+# Firewall — OFF by default. Blanket UFW changes can drop SSH / Tailscale /
+# app traffic, so enabling requires an explicit allow list with SSH included.
+hardening_firewall_enabled: false
+hardening_firewall_ssh_port: 22
+# Extra allowed ports (e.g. Tailscale 41641/udp is handled by tailscale itself;
+# only list TCP app ports you truly need here).
+hardening_firewall_allow_ports: []
+
+# Supported families for auto-update tasks.
+hardening_supported_os_families:
+  - Debian

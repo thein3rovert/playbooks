@@ -116,14 +116,14 @@ Roles are organized by domain (see `ROLES.md` for the governance standard). `ans
 │   ├── postgres-backup-sync.yml   # Operations layer: thin use-case entrypoints
 │   └── sync-sources.yml     # (what the orchestrator invokes)
 ├── roles/                   # Role library, organized by domain
-│   ├── base/                # bootstrap, user, nix, systemd, ping
+│   ├── base/                # bootstrap, common, user, nix, systemd, ping
 │   ├── networking/          # tailscale
 │   ├── storage/             # nfs-server, longhorn
 │   ├── backup/              # backup, postgres-gcs-backup, sync-sources
 │   ├── observability/       # prometheus, k3s-inventory
 │   ├── apps/                # kestra, linkding, github-runner
 │   ├── kubernetes/          # argocd, k8s-prereqs
-│   └── security/            # vault
+│   └── security/            # vault, hardening
 ├── vars/                    # Additional variables
 │   ├── vault.yml            # Encrypted secrets
 │   └── tailscale.yml        # Tailscale configuration
@@ -154,6 +154,7 @@ Organized by domain — run via tags: `--tags <role-name>` (add the domain tag t
 | Domain | Role | Purpose |
 | --- | --- | --- |
 | base | `bootstrap` | Initial host setup |
+| base | `common` | Timezone, base packages, opt-in hostname |
 | base | `user` | User accounts and permissions |
 | base | `nix` | Nix package manager setup |
 | base | `systemd` | Systemd service management |
@@ -171,6 +172,7 @@ Organized by domain — run via tags: `--tags <role-name>` (add the domain tag t
 | kubernetes | `argocd` | ArgoCD gitops |
 | kubernetes | `k8s-prereqs` | Kubernetes prerequisites |
 | security | `vault` | Secrets management |
+| security | `hardening` | Auto-updates, opt-in SSH/firewall (safe defaults) |
 
 Example:
 

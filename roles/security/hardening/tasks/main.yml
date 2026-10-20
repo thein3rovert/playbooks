@@ -1,0 +1,136 @@
+---
+# Hardening — safe-by-default security baseline.
+# Auto-updates ON (Debian), SSH + firewall OFF unless explicitly enabled.
+# Idempotent. Uses handlers + sshd validation for disruptive changes.
+
+- name: Check for GCE OS Login configuration
+  ansible.builtin.stat:
+    path: /etc/ssh/sshd_config.d/google-oslogin.conf
+  register: hardening_oslogin_conf
+  tags: [hardening, security]
+
+- name: Refuse SSH hardening when GCE OS Login is preserved
+  ansible.builtin.assert:
+    that:
+      - not hardening_preserve_gce_oslogin | bool or not hardening_oslogin_conf.stat.exists
+    fail_msg: >-
+      GCE OS Login config detected and hardening_preserve_gce_oslogin is true.
+      Set hardening_ssh_enabled=false (default) or explicitly opt out with
+      hardening_preserve_gce_oslogin=false after a tested migration plan.
+  when: hardening_ssh_enabled | bool
+  tags: [hardening, security]
+
+- name: Install unattended-upgrades (Debian)
+  ansible.builtin.apt:
+    name: "{{ hardening_unattended_upgrades_package }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  become: true
+  when:
+    - hardening_unattended_upgrades_enabled | bool
+    - ansible_facts.os_family in hardening_supported_os_families
+  tags: [hardening, security]
+
+- name: Enable automatic security updates (Debian)
+  ansible.builtin.systemd:
+    name: unattended-upgrades
+    enabled: true
+    state: started
+  become: true
+  when:
+    - hardening_unattended_upgrades_enabled | bool
+    - ansible_facts.os_family == 'Debian'
+  tags: [hardening, security]
+
+- name: Validate SSH hardening inputs
+  ansible.builtin.assert:
+    that:
+      - hardening_ssh_binary is defined
+      - hardening_ssh_config_path is defined
+    fail_msg: "Define hardening_ssh_binary and hardening_ssh_config_path to enable SSH hardening."
+  when: hardening_ssh_enabled | bool
+  tags: [hardening, security]
+
+- name: Check SSH daemon binary
+  ansible.builtin.stat:
+    path: "{{ hardening_ssh_binary }}"
+  register: hardening_sshd_binary_stat
+  when: hardening_ssh_enabled | bool
+  tags: [hardening, security]
+
+- name: Require an SSH daemon validator
+  ansible.builtin.assert:
+    that:
+      - hardening_sshd_binary_stat.stat.exists
+      - hardening_sshd_binary_stat.stat.executable
+    fail_msg: >-
+      SSH hardening stopped because {{ hardening_ssh_binary }} is unavailable.
+  when: hardening_ssh_enabled | bool
+  tags: [hardening, security]
+
+- name: Apply optional SSH extra hardening
+  ansible.builtin.blockinfile:
+    path: "{{ hardening_ssh_config_path }}"
+    marker: "# {mark} ANSIBLE MANAGED HARDENING"
+    block: |
+      PasswordAuthentication {{ hardening_ssh_password_auth }}
+      PermitRootLogin {{ hardening_ssh_permit_root_login }}
+      MaxAuthTries {{ hardening_ssh_max_auth_tries }}
+      X11Forwarding no
+      {% if hardening_ssh_allow_users | string | trim | length > 0 %}AllowUsers {{ hardening_ssh_allow_users }}{% endif %}
+    validate: "{{ hardening_ssh_binary }} -t -f %s"
+  become: true
+  notify: Reload SSH
+  when: hardening_ssh_enabled | bool
+  tags: [hardening, security]
+
+- name: Require explicit SSH allowance before firewall changes
+  ansible.builtin.assert:
+    that:
+      - hardening_firewall_ssh_port is defined
+      - hardening_firewall_ssh_port | int > 0
+    fail_msg: >-
+      Firewall changes refused: hardening_firewall_ssh_port must be set so SSH
+      stays reachable. Leaving firewall untouched.
+  when: hardening_firewall_enabled | bool
+  tags: [hardening, security]
+
+- name: Install UFW when firewall explicitly enabled
+  ansible.builtin.apt:
+    name: ufw
+    state: present
+  become: true
+  when:
+    - hardening_firewall_enabled | bool
+    - ansible_facts.os_family == 'Debian'
+  tags: [hardening, security]
+
+- name: Allow SSH through UFW
+  community.general.ufw:
+    rule: allow
+    port: "{{ hardening_firewall_ssh_port | string }}"
+    proto: tcp
+  become: true
+  when: hardening_firewall_enabled | bool
+  tags: [hardening, security]
+
+- name: Allow extra app ports through UFW
+  community.general.ufw:
+    rule: allow
+    port: "{{ item | string }}"
+    proto: tcp
+  loop: "{{ hardening_firewall_allow_ports }}"
+  become: true
+  when:
+    - hardening_firewall_enabled | bool
+    - hardening_firewall_allow_ports | length > 0
+  tags: [hardening, security]
+
+- name: Enable UFW with default deny
+  community.general.ufw:
+    state: enabled
+    policy: deny
+  become: true
+  when: hardening_firewall_enabled | bool
+  tags: [hardening, security]

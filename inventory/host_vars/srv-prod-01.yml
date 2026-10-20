@@ -1,0 +1,36 @@
+---
+# Cloud baseline for srv-prod-01 (GCP, Ubuntu 24.04, us-central1-a).
+# Fill ansible_host with the external IP or Tailscale IP, then run:
+#   just dry-run-host common srv-prod-01
+#   just dry-run-host user srv-prod-01
+# Keep cloud / host specifics here — reusable logic stays in roles.
+
+# Connection — GCP images boot with a provider user; start as root via
+# OS Login / metadata SSH, switch to thein3rovert once `user` converges.
+ansible_user: root
+ansible_python_interpreter: /usr/bin/python3
+
+# Cloud identity (documentation only, no secrets).
+cloud_provider: gcp
+cloud_region: us-central1-a
+cloud_machine_type: e2-micro
+gcp_project: ""
+gcp_preserve_oslogin: true
+
+# Baseline opt-in. Order in site.yml: bootstrap -> common -> user -> hardening.
+# hardening stays installed but SSH/firewall sub-tasks default OFF.
+enabled_roles:
+  - bootstrap
+  - common
+  - user
+  - hardening
+
+# Shared baseline tunables (override group defaults only when needed).
+default_timezone: Europe/London
+common_set_hostname: false
+# common_hostname: srv-prod-01
+
+# Hardening stays safe-by-default. Flip explicitly after access is verified.
+hardening_unattended_upgrades_enabled: true
+hardening_ssh_enabled: false
+hardening_firewall_enabled: false

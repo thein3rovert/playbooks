@@ -1,0 +1,28 @@
+---
+# Common role defaults — shared baseline for managed Linux VMs.
+# No app-specific config here (no Vault storage, Docker, Kestra ports).
+
+# Timezone applied to every VM. Group default is Europe/London.
+common_timezone: "{{ default_timezone | default('Europe/London') }}"
+
+# Base packages. Falls back to group_vars common_packages when defined,
+# otherwise a minimal safe default.
+common_base_packages:
+  - curl
+  - git
+  - vim
+common_packages_resolved: "{{ common_packages | default(common_base_packages) }}"
+
+# Extra per-host packages.
+common_packages_extra: []
+
+# Hostname management — disabled by default. Set true + common_hostname
+# explicitly to rename a VM (cloud hostnames often come from the provider).
+common_set_hostname: false
+common_hostname: ""
+
+# Supported families for timezone/package tasks.
+common_supported_os_families:
+  - Debian
+  - RedHat
+  - Suse

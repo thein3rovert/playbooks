@@ -1,37 +1,40 @@
 ---
-# Bootstrap role - Initial system setup
-# Updates packages and installs essential tools
+# Bootstrap role - initial apt setup for Debian-family cloud VMs.
+# User accounts + SSH hardening live in the `user` role on purpose —
+# this role never touches users, keys, sudo, sshd_config, or firewall
+# so reruns can't lock out the existing admin account.
+
+- name: Skip bootstrap on unsupported platforms
+  ansible.builtin.debug:
+    msg: >-
+      Skipping bootstrap on {{ ansible_facts.distribution | default('unknown') }} —
+      apt setup only runs on {{ bootstrap_supported_os_families | join(', ') }}.
+  when: ansible_facts.os_family not in bootstrap_supported_os_families
+  tags: [bootstrap, base]
+
+- name: Stop bootstrap on unsupported platforms
+  ansible.builtin.meta: end_role
+  when: ansible_facts.os_family not in bootstrap_supported_os_families
 
 - name: Update apt cache
   ansible.builtin.apt:
-    update_cache: yes
-    cache_valid_time: 3600
+    update_cache: true
+    cache_valid_time: "{{ bootstrap_cache_valid_time }}"
   become: true
+  tags: [bootstrap, base]
 
 - name: Upgrade all packages
   ansible.builtin.apt:
     upgrade: dist
-    autoremove: yes
-    autoclean: yes
+    autoremove: true
+    autoclean: true
   become: true
+  when: bootstrap_upgrade_dist | bool
+  tags: [bootstrap, base]
 
-- name: Check which essential packages are installed
-  ansible.builtin.command:
-    cmd: "dpkg-query -W -f='${Status}' {{ item }}"
-  register: package_check
-  loop:
-    - vim
-    - curl
-    - wget
-    - git
-    - htop
-  changed_when: false
-  failed_when: false
-
-- name: Install missing essential packages
+- name: Install essential packages
   ansible.builtin.apt:
-    name: "{{ item.item }}"
+    name: "{{ (bootstrap_packages + bootstrap_packages_extra) | unique }}"
     state: present
   become: true
-  loop: "{{ package_check.results }}"
-  when: item.rc != 0 or 'install ok installed' not in item.stdout
+  tags: [bootstrap, base]

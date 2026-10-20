@@ -60,6 +60,9 @@ all:
             - ping
             - backups
             - prometheus
+        # Nightblood need to be remove as my hard drive cannot
+        # survive it been used as an NFS..haha..it was
+        # worth trying tho
         nightblood:
           ansible_host: 100.77.212.11
           ansible_user: root
@@ -74,24 +77,48 @@ all:
           ansible_user: thein3rovert
           enabled_roles:
             - ping
-    # Kubernetes cluster
-    k3s_server:
-      hosts:
-        k3s-server:
-          ansible_host: 100.85.190.19
-          ansible_user: thein3rovert
+        indra:
+          ansible_host: 192.168.0.114
+          ansible_user: root
           ansible_python_interpreter: /usr/bin/python3
           enabled_roles:
             - tailscale
             - ping
             - backups
             - prometheus
+            - kestra-worker
+        # GCP baseline host — Ubuntu 24.04, us-central1-a.
+        # Set ansible_host to external or Tailscale IP; details in host_vars/srv-prod-01.yml.
+        srv-prod-01:
+          ansible_host: 34.0.0.0
+          ansible_user: root
+          ansible_python_interpreter: /usr/bin/python3
+          enabled_roles:
+            - bootstrap
+            - common
+            - user
+            - hardening
+    # Kubernetes cluster
+
+    # K3S Server has been migrated to a dedicated
+    # controlplan on proxmox cluster
+    # k3s_server:
+    #   hosts:
+    #     k3s-server:
+    #       ansible_host: 100.85.190.19
+    #       ansible_user: thein3rovert
+    #       ansible_python_interpreter: /usr/bin/python3
+    #       enabled_roles:
+    #         - tailscale
+    #         - ping
+    #         - backups
+    #         - prometheus
     k3s_nodes:
       hosts:
-        k3s-server:
-          ansible_host: 100.85.190.19
-          ansible_user: thein3rovert
-          ansible_python_interpreter: /usr/bin/python3
+        # k3s-server:
+        #   ansible_host: 100.85.190.19
+        #   ansible_user: thein3rovert
+        #   ansible_python_interpreter: /usr/bin/python3
         lincoln:
           ansible_host: 100.87.231.18
           ansible_user: root
@@ -120,13 +147,3 @@ all:
             - ping
             - backups
             - prometheus
-        indra:
-          ansible_host: 192.168.0.114
-          ansible_user: root
-          ansible_python_interpreter: /usr/bin/python3
-          enabled_roles:
-            - tailscale
-            - ping
-            - backups
-            - prometheus
-            - kestra-worker

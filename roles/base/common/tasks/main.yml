@@ -1,0 +1,61 @@
+---
+# Common role — timezone, base packages, opt-in hostname.
+# Safe to rerun. No app-specific config.
+
+- name: Skip common on unsupported platforms
+  ansible.builtin.debug:
+    msg: >-
+      Skipping common on {{ ansible_facts.distribution | default('unknown') }}.
+  when: ansible_facts.os_family not in common_supported_os_families
+  tags: [common, base]
+
+- name: Stop common on unsupported platforms
+  ansible.builtin.meta: end_role
+  when: ansible_facts.os_family not in common_supported_os_families
+
+- name: Set system timezone
+  community.general.timezone:
+    name: "{{ common_timezone }}"
+  become: true
+  tags: [common, base]
+
+- name: Install base packages (Debian)
+  ansible.builtin.apt:
+    name: "{{ (common_packages_resolved + common_packages_extra) | unique }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  become: true
+  when: ansible_facts.os_family == 'Debian'
+  tags: [common, base]
+
+- name: Install base packages (RedHat)
+  ansible.builtin.dnf:
+    name: "{{ (common_packages_resolved + common_packages_extra) | unique }}"
+    state: present
+  become: true
+  when: ansible_facts.os_family == 'RedHat'
+  tags: [common, base]
+
+- name: Install base packages (Suse)
+  ansible.builtin.zypper:
+    name: "{{ (common_packages_resolved + common_packages_extra) | unique }}"
+    state: present
+  become: true
+  when: ansible_facts.os_family == 'Suse'
+  tags: [common, base]
+
+- name: Validate explicit hostname request
+  ansible.builtin.assert:
+    that:
+      - common_hostname | string | trim | length > 0
+    fail_msg: "common_set_hostname is true but common_hostname is empty."
+  when: common_set_hostname | bool
+  tags: [common, base]
+
+- name: Set hostname only when explicitly requested
+  ansible.builtin.hostname:
+    name: "{{ common_hostname }}"
+  become: true
+  when: common_set_hostname | bool
+  tags: [common, base, never]

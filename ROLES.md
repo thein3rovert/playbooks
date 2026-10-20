@@ -38,14 +38,14 @@ and the justfile already cover ad-hoc runs.
 
 | Domain | Roles |
 | --- | --- |
-| `base` | bootstrap, user, nix, systemd, ping |
+| `base` | bootstrap, common, user, nix, systemd, ping |
 | `networking` | tailscale |
 | `storage` | nfs-server, longhorn |
 | `backup` | backup, postgres-gcs-backup, sync-sources |
 | `observability` | prometheus, k3s-inventory |
 | `apps` | kestra, linkding, github-runner |
 | `kubernetes` | argocd, k8s-prereqs |
-| `security` | vault |
+| `security` | vault, hardening |
 
 `ansible.cfg` `roles_path` lists every domain directory, so roles are always
 referenced by **flat name** — `import_role: name=nfs-server`, never a path.
