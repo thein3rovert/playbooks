@@ -1,6 +1,28 @@
-environment_dev: dev
-backup_enabled: false
+env_name: dev
+backup_enabled: true
+
+# Users
 default_user: thein3rovert
 default_group: users
 default_user_permission: 0700
 db_port: 5432
+# Users
+common_user: "thein3rovert"
+
+# System defaults
+default_timezone: "Europe/London"
+dfault_shell: "/bin/bash"
+
+# Common paths
+common_config_dir: "/etc"
+common_data_dir: "/opt"
+
+# Networking
+tailnet_domain: "your-tailnet.ts.net"
+
+# Common packages
+common_packages:
+  - curl
+  - vim
+  - git
+  - just
