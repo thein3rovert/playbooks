@@ -25,6 +25,7 @@ enabled_roles:
   - common
   - user
   - hardening
+  - tailscale
 
 # Shared baseline tunables (override group defaults only when needed).
 default_timezone: Europe/London
