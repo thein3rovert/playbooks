@@ -1,0 +1,33 @@
+datasources:
+  postgres:
+    url: "jdbc:postgresql://{{ kestra_postgres_host }}:{{ kestra_postgres_port }}/{{ kestra_postgres_db }}"
+    driver-class-name: org.postgresql.Driver
+    username: {{ kestra_postgres_user | to_json }}
+    password: {{ kestra_postgres_password | to_json }}
+kestra:
+  kv:
+    worker-access: {{ kestra_kv_worker_access }}
+  worker:
+    controllers:
+      type: STATIC
+      static:
+        endpoints:
+          - host: {{ kestra_host | to_json }}
+            port: {{ kestra_worker_controller_port }}
+  server:
+    basic-auth:
+      enabled: true
+      username: {{ kestra_server_username | to_json }}
+      password: {{ kestra_server_password | to_json }}
+  repository:
+    type: postgres
+  storage:
+    type: local
+    local:
+      base-path: "/app/storage"
+  queue:
+    type: postgres
+  tasks:
+    tmp-dir:
+      path: /tmp/kestra-wd/tmp
+  url: {{ (kestra_server_url.rstrip('/') ~ '/') | to_json }}
