@@ -110,9 +110,16 @@
       no_log: true
       tags: key-rotation
 
+    - name: Index tailnet devices by lowercase hostname
+      ansible.builtin.set_fact:
+        _tailnet_devs: "{{ tailnet_devices.json.devices | default([]) }}"
+        _tailnet_names: "{{ (tailnet_devices.json.devices | default([])) | map(attribute='hostname', default='') | map('lower') | list }}"
+      when: rotation_reauth_enabled | bool
+      tags: key-rotation
+
     - name: Match this node and evaluate expiry
       ansible.builtin.set_fact:
-        node_matched: "{{ (tailnet_devices.json.devices | default([])) | selectattr('hostname', 'equalto', inventory_hostname) | list | first | default({}) }}"
+        node_matched: "{{ _tailnet_devs[_tailnet_names.index(inventory_hostname | lower)] if (inventory_hostname | lower) in _tailnet_names else {} }}"
       when: rotation_reauth_enabled | bool
       tags: key-rotation
 
