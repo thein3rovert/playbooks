@@ -237,5 +237,4 @@
       when:
         - rotation_reauth_enabled | default(false) | bool
         - rotation_discord_webhook | default('') | string | trim | length > 0
-        - digest_attention | default(false) | bool
       tags: key-rotation
