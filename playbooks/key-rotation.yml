@@ -127,6 +127,7 @@
 
     - name: Decide re-auth need
       ansible.builtin.set_fact:
+        node_days_left: "{{ (((node_matched.expires | to_datetime('%Y-%m-%dT%H:%M:%SZ')) - now(utc=True)).total_seconds() / 86400) | int }}"
         reauth_needed: "{{ (not (node_matched.keyExpiryDisabled | default(true))) and (((node_matched.expires | to_datetime('%Y-%m-%dT%H:%M:%SZ')) - now(utc=True)).total_seconds() / 86400 < (rotation_reauth_threshold_days | int)) }}"
       when:
         - rotation_reauth_enabled | bool
@@ -160,10 +161,74 @@
         - reauth_needed | default(false) | bool
       no_log: true
       changed_when: true
+      failed_when: false
+      register: reauth_result
       tags: key-rotation
 
     - name: Show re-auth decision
       ansible.builtin.debug:
         msg: "node={{ inventory_hostname }} reauth_needed={{ reauth_needed | default(false) }}"
       when: rotation_reauth_enabled | bool
+      tags: key-rotation
+
+- name: Report Ubuntu node key expiry digest
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - ../vars/vault.yml
+
+  vars:
+    rotation_reauth_targets: "srv-prod-01"
+    rotation_discord_webhook: ""
+
+  tasks:
+    - name: Build per-host expiry summary
+      ansible.builtin.set_fact:
+        expiry_lines: >-
+          {%- set ns = namespace(found=false, out=[]) -%}
+          {%- for h in (rotation_reauth_targets.split(',')) -%}
+            {%- set hv = hostvars[h.strip()] | default({}) -%}
+            {%- if hv.get('node_matched', {}) | length == 0 and hv.get('reauth_needed') is not defined -%}
+              {%- set ns.out = ns.out + [h.strip() + ': not evaluated (reauth disabled or unreachable)'] -%}
+            {%- elif hv.get('node_matched', {}) | length == 0 -%}
+              {%- set ns.found = true -%}
+              {%- set ns.out = ns.out + [h.strip() + ': NO tailnet match - check hostname'] -%}
+            {%- elif hv.get('reauth_result', {}).get('failed', false) or hv.get('reauth_result', {}).get('rc', 0) not in [0] -%}
+              {%- set ns.found = true -%}
+              {%- set ns.out = ns.out + [h.strip() + ': RE-AUTH FAILED (rc=' + (hv.reauth_result.rc | default('?') | string) + ', ' + (hv.get('node_days_left', '?') | string) + 'd left)'] -%}
+            {%- elif hv.get('reauth_needed', false) -%}
+              {%- set ns.found = true -%}
+              {%- set ns.out = ns.out + [h.strip() + ': re-authed, was ' + (hv.get('node_days_left', '?') | string) + 'd left'] -%}
+            {%- else -%}
+              {%- set ns.out = ns.out + [h.strip() + ': healthy (' + (hv.get('node_days_left', '?') | string) + 'd left)'] -%}
+            {%- endif -%}
+          {%- endfor -%}
+          {{ ns.out }}
+        digest_attention: >-
+          {%- set ns = namespace(found=false) -%}
+          {%- for h in (rotation_reauth_targets.split(',')) -%}
+            {%- set hv = hostvars[h.strip()] | default({}) -%}
+            {%- if (hv.get('node_matched', {}) | length == 0 and hv.get('reauth_needed') is defined) or hv.get('reauth_needed', false) or (hv.get('reauth_result', {}).get('rc', 0) not in [0]) -%}
+              {%- set ns.found = true -%}
+            {%- endif -%}
+          {%- endfor -%}
+          {{ ns.found }}
+      when:
+        - rotation_reauth_enabled | default(false) | bool
+        - rotation_discord_webhook | default('') | string | trim | length > 0
+      tags: key-rotation
+
+    - name: Post expiry digest to Discord
+      ansible.builtin.uri:
+        url: "{{ rotation_discord_webhook }}"
+        method: POST
+        body_format: json
+        body:
+          content: "Tailscale node key check:\n{{ expiry_lines | join('\n') }}"
+        status_code: [200, 204]
+      when:
+        - rotation_reauth_enabled | default(false) | bool
+        - rotation_discord_webhook | default('') | string | trim | length > 0
+        - digest_attention | default(false) | bool
       tags: key-rotation
