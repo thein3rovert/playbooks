@@ -81,3 +81,89 @@
       ansible.builtin.debug:
         msg: "{{ rotation_out.stdout_lines | default([]) }}"
       tags: key-rotation
+
+- name: Re-auth Ubuntu nodes nearing Tailscale key expiry
+  hosts: "{{ rotation_reauth_targets | default('srv-prod-01') }}"
+  gather_facts: false
+  become: true
+  vars_files:
+    - ../vars/vault.yml
+
+  vars:
+    rotation_reauth_enabled: false
+    rotation_reauth_threshold_days: 14
+    rotation_reauth_secret_id: "{{ rotation_secret_id | default('tailscale-authkey') }}"
+    rotation_reauth_gcp_project: "{{ rotation_gcp_project | default('') }}"
+
+  tasks:
+    - name: Get tailnet devices
+      ansible.builtin.uri:
+        url: "https://api.tailscale.com/api/v2/tailnet/{{ rotation_tailnet }}/devices"
+        headers:
+          Authorization: "Bearer {{ tailscale_api_token }}"
+        return_content: true
+      delegate_to: localhost
+      become: false
+      run_once: true
+      register: tailnet_devices
+      when: rotation_reauth_enabled | bool
+      no_log: true
+      tags: key-rotation
+
+    - name: Match this node and evaluate expiry
+      ansible.builtin.set_fact:
+        node_matched: "{{ (tailnet_devices.json.devices | default([])) | selectattr('hostname', 'equalto', inventory_hostname) | list | first | default({}) }}"
+      when: rotation_reauth_enabled | bool
+      tags: key-rotation
+
+    - name: Warn when node has no tailnet match
+      ansible.builtin.debug:
+        msg: "No tailnet device matches {{ inventory_hostname }}; skipping re-auth."
+      when:
+        - rotation_reauth_enabled | bool
+        - node_matched is defined
+        - node_matched | length == 0
+      tags: key-rotation
+
+    - name: Decide re-auth need
+      ansible.builtin.set_fact:
+        reauth_needed: "{{ (not (node_matched.keyExpiryDisabled | default(true))) and (((node_matched.expires | to_datetime('%Y-%m-%dT%H:%M:%SZ')) - now(utc=True)).total_seconds() / 86400 < (rotation_reauth_threshold_days | int)) }}"
+      when:
+        - rotation_reauth_enabled | bool
+        - node_matched is defined
+        - node_matched | length > 0
+      tags: key-rotation
+
+    - name: Fetch fresh shared key from Secret Manager
+      ansible.builtin.command:
+        cmd: >-
+          python3 -c "from google.cloud import secretmanager;
+          c = secretmanager.SecretManagerServiceClient();
+          print(c.access_secret_version(request={'name': 'projects/{{ rotation_reauth_gcp_project }}/secrets/{{ rotation_reauth_secret_id }}/versions/latest'}).payload.data.decode())"
+      delegate_to: localhost
+      become: false
+      environment:
+        GOOGLE_APPLICATION_CREDENTIALS: "{{ lookup('env', 'GOOGLE_APPLICATION_CREDENTIALS') }}"
+      register: fresh_key
+      when:
+        - rotation_reauth_enabled | bool
+        - reauth_needed | default(false) | bool
+      no_log: true
+      changed_when: false
+      tags: key-rotation
+
+    - name: Re-auth node with fresh shared key
+      ansible.builtin.command:
+        cmd: "tailscale up --authkey={{ fresh_key.stdout | trim }}"
+      when:
+        - rotation_reauth_enabled | bool
+        - reauth_needed | default(false) | bool
+      no_log: true
+      changed_when: true
+      tags: key-rotation
+
+    - name: Show re-auth decision
+      ansible.builtin.debug:
+        msg: "node={{ inventory_hostname }} reauth_needed={{ reauth_needed | default(false) }}"
+      when: rotation_reauth_enabled | bool
+      tags: key-rotation
