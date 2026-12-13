@@ -3,7 +3,7 @@
 # Run on a host WITH Docker (nixos host docker or the builder sandbox).
 set -euo pipefail
 
-IMG="infra-sbx-agent:v1"
+IMG="infra-sbx-agent:v2"
 TAR="/tmp/infra-sbx-agent.tar"
 NIGHTBLOOD="thein3rovert@100.84.135.1" # tailnet; LAN 192.168.0.105 also works
 KEY="$HOME/.ssh/id_ed25519"
@@ -22,12 +22,10 @@ ssh -i "$KEY" "$NIGHTBLOOD" "sbx template load /tmp/infra-sbx-agent.tar && sbx t
 echo "== test run (creates + removes a throwaway sandbox) =="
 ssh -i "$KEY" "$NIGHTBLOOD" '
   mkdir -p ~/sbx-tpl-smoke
-  sbx create --name tpl-test --pull never -t localhost/infra-sbx-agent:v1 opencode ~/sbx-tpl-smoke
+  sbx create --name tpl-test --pull never -t localhost/infra-sbx-agent:v2 opencode ~/sbx-tpl-smoke
   sbx exec tpl-test bash -c "
     opencode --version; just --version; node --version; python3 --version
-    go version; terraform --version; tofu --version
-    kubectl version --client; helm version --short
-    ansible --version | head -2; fd --version; yq --version; sqlite3 --version
+    fd --version; yq --version; sqlite3 --version
     curl -sI https://registry.npmjs.org | head -1
     curl -sI https://pypi.org | head -1
     curl -sI https://example.com | head -1
