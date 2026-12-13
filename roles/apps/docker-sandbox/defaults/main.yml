@@ -11,7 +11,7 @@ docker_sandbox_gpg_key_url: https://download.docker.com/linux/ubuntu/gpg
 docker_sandbox_gpg_key_dest: /etc/apt/keyrings/docker.asc
 docker_sandbox_arch: amd64
 docker_sandbox_repo_url: https://download.docker.com/linux/ubuntu
-docker_sandbox_repo_release: "{{ ansible_distribution_release }}"
+docker_sandbox_repo_release: "{{ ansible_distribution_release | default('jammy') }}"
 docker_sandbox_repo_component: stable
 docker_sandbox_repo_filename: docker
 
