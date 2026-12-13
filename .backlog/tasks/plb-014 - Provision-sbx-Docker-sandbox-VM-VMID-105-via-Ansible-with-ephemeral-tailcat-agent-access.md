@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-13 02:57'
+updated_date: '2026-12-13 04:25'
 labels: []
 dependencies: []
 references:
@@ -36,4 +37,8 @@ tailcat layer: per-task ephemeral `tailcat serve --ssh-authorized-keys` (and/or 
 
 <!-- SECTION:NOTES:BEGIN -->
 tailcat binary is not vendored in this repo. Install method (nix/apt/go) to be decided at execution time - recorded here so it is explicit; the docker-sandbox role only provisions Docker Engine, not tailcat.
+
+sbx-task wrapper (2026-12-13): ~/.local/bin/sbx-task on nightblood (100.84.135.1; unversioned user-local script, no sudo) manages the per-sandbox ephemeral lifecycle: start creates a detached sandbox (sbx run -d; sbx create -d is invalid), publishes ports to ephemeral loopback host ports, starts tailcat serve --key=new with <sandbox-port>:127.0.0.1:<host-port> mappings plus a write-only files drop-box (--files=<inbox>:wo files), waits for listenAddr and writes meta.env; stop kills tailcat, runs sbx stop + sbx rm --force, and removes state; ls lists tasks. Just recipes nightblood-task and nightblood-task-stop wrap it over the ssh alias nightblood.
+
+Smoke test PASS (shell agent, temp ~/sbx-task-smoke, --port 3000): sandbox hermes-20261213-shell-5610 created, host port 32770 published, tailcat ping from nixos returned pong in 50.93ms via DERP(fra); python http.server inside the sandbox served index.html and GET / through tailcat returned HTTP/1.0 200 OK with sbx-task-smoke-ok; tailcat cp drop-box into the inbox verified; sbx-task stop removed sandbox, tailcat process and state dir (all verified absent).
 <!-- SECTION:NOTES:END -->
