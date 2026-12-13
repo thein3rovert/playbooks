@@ -65,7 +65,7 @@ RUN opencode --version \
  && tofu --version \
  && kubectl version --client \
  && helm version --short \
- && ansible --version \
+ && ansible --version > /tmp/ansver.txt 2>&1 && head -1 /tmp/ansver.txt \
  && fd --version \
  && yq --version \
  && sqlite3 --version
