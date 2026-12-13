@@ -14,6 +14,9 @@ echo "== build =="
 podman build -t "$IMG" .
 
 echo "== export =="
+# rm first: podman save refuses to overwrite an existing tar
+# ("docker-archive doesn't support modifying existing images" - it means the FILE)
+rm -f "$TAR"
 podman save --format docker-archive "$IMG" -o "$TAR"
 
 echo "== copy to nightblood + load into sbx runtime =="
