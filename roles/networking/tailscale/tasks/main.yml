@@ -39,6 +39,7 @@
 
 # Generate a short-lived, single-use key only for hosts that need enrollment.
 - name: Generate fresh Tailscale auth key
+  become: false
   ansible.builtin.uri:
     url: "https://api.tailscale.com/api/v2/tailnet/{{ tailscale_tailnet }}/keys"
     method: POST
