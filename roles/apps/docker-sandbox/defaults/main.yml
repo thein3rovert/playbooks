@@ -1,0 +1,37 @@
+---
+# docker-sandbox role defaults — Docker Engine on Ubuntu sandbox hosts.
+# Every tunable lives here; override in inventory/host_vars, never hardcode
+# host specifics in tasks.
+
+# User granted docker group membership (root-equivalent on the docker socket).
+docker_sandbox_admin_user: thein3rovert
+
+# Docker apt repository wiring (official Docker Engine repo, signed-by keyring).
+docker_sandbox_gpg_key_url: https://download.docker.com/linux/ubuntu/gpg
+docker_sandbox_gpg_key_dest: /etc/apt/keyrings/docker.asc
+docker_sandbox_arch: amd64
+docker_sandbox_repo_url: https://download.docker.com/linux/ubuntu
+docker_sandbox_repo_release: "{{ ansible_distribution_release }}"
+docker_sandbox_repo_component: stable
+docker_sandbox_repo_filename: docker
+
+# Docker Engine packages installed from the official repository.
+docker_sandbox_packages:
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-buildx-plugin
+  - docker-compose-plugin
+
+# Docker daemon configuration (written to /etc/docker/daemon.json).
+docker_sandbox_daemon_config_path: /etc/docker/daemon.json
+docker_sandbox_log_driver: json-file
+docker_sandbox_log_max_size: "10m"
+docker_sandbox_log_max_file: "3"
+docker_sandbox_live_restore: true
+
+# Weekly prune of unused Docker data (systemd timer + oneshot service).
+docker_sandbox_prune_enabled: true
+docker_sandbox_prune_service: docker-prune
+docker_sandbox_prune_oncalendar: weekly
+docker_sandbox_prune_command: /usr/bin/docker system prune -af --volumes

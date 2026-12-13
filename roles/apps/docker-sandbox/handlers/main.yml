@@ -1,0 +1,14 @@
+---
+- name: restart docker
+  ansible.builtin.systemd:
+    name: docker
+    state: restarted
+  become: true
+
+- name: reload systemd and restart docker prune timer
+  ansible.builtin.systemd:
+    name: "{{ docker_sandbox_prune_service }}.timer"
+    daemon_reload: true
+    state: restarted
+    enabled: true
+  become: true

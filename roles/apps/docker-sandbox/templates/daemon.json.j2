@@ -1,0 +1,8 @@
+{
+  "log-driver": "{{ docker_sandbox_log_driver }}",
+  "log-opts": {
+    "max-size": "{{ docker_sandbox_log_max_size }}",
+    "max-file": "{{ docker_sandbox_log_max_file }}"
+  },
+  "live-restore": {{ docker_sandbox_live_restore | to_json }}
+}

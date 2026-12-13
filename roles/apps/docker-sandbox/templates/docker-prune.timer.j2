@@ -1,0 +1,9 @@
+[Unit]
+Description=Run {{ docker_sandbox_prune_service }} on a schedule
+
+[Timer]
+OnCalendar={{ docker_sandbox_prune_oncalendar }}
+Persistent=true
+
+[Install]
+WantedBy=timers.target

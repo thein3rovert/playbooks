@@ -1,0 +1,8 @@
+[Unit]
+Description=Prune unused Docker data (images, containers, networks, volumes)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart={{ docker_sandbox_prune_command }}
