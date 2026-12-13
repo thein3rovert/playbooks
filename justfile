@@ -31,6 +31,18 @@ all-dev:
 host hostname env="production":
     ansible-playbook -i inventory/{{ env }}.yml playbooks/site.yml --limit {{ hostname }}
 
+# Provision sbx (VMID 105, ex-nightblood) — Docker sandbox for ephemeral agents (PLB-014).
+# First run bootstraps as root (user role creates thein3rovert, then root SSH is
+# disabled); afterwards switch ansible_user in inventory/production.yml to thein3rovert.
+[group('playbooks')]
+sbx:
+    ansible-playbook -i inventory/production.yml playbooks/site.yml --limit sbx
+
+# Dry-run sbx provisioning (no changes)
+[group('dry-run')]
+sbx-dry:
+    ansible-playbook -i inventory/production.yml playbooks/site.yml --limit sbx --check
+
 # ==============================
 #       ROLES
 # ==============================
