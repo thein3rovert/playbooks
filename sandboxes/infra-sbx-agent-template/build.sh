@@ -22,7 +22,7 @@ ssh -i "$KEY" "$NIGHTBLOOD" "sbx template load /tmp/infra-sbx-agent.tar && sbx t
 echo "== test run (creates + removes a throwaway sandbox) =="
 ssh -i "$KEY" "$NIGHTBLOOD" '
   mkdir -p ~/sbx-tpl-smoke
-  sbx create --name tpl-test -t infra-sbx-agent:v1 opencode ~/sbx-tpl-smoke
+  sbx create --name tpl-test --pull never -t localhost/infra-sbx-agent:v1 opencode ~/sbx-tpl-smoke
   sbx exec tpl-test bash -c "
     opencode --version; just --version; node --version; python3 --version
     go version; terraform --version; tofu --version
