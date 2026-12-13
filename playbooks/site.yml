@@ -54,6 +54,14 @@
       when: "'user' in enabled_roles | default([])"
       tags: user
 
+    - name: Run Docker Sandbox Role
+      ansible.builtin.import_role:
+        name: docker-sandbox
+      when: "'docker-sandbox' in enabled_roles | default([])"
+      tags:
+        - docker-sandbox
+        - apps
+
     - name: Run Hardening Role
       ansible.builtin.import_role:
         name: hardening

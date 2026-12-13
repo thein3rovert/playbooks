@@ -43,7 +43,7 @@ and the justfile already cover ad-hoc runs.
 | `storage` | nfs-server, longhorn |
 | `backup` | backup, postgres-gcs-backup, sync-sources |
 | `observability` | prometheus, k3s-inventory |
-| `apps` | kestra, linkding, github-runner |
+| `apps` | kestra, linkding, github-runner, docker-sandbox |
 | `kubernetes` | argocd, k8s-prereqs |
 | `security` | vault, hardening |
 

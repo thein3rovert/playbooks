@@ -1,0 +1,19 @@
+---
+# sbx (Proxmox VMID 105) — Docker sandbox for ephemeral agent workloads.
+# Repurposed from the retired nightblood NFS VM; Ubuntu 22.04, LAN 192.168.0.105.
+#
+# Connection — bootstrap runs as root (fresh VM, no user yet). Once the `user`
+# role converges (creates thein3rovert + disables root SSH via PermitRootLogin no),
+# switch the inventory entry to ansible_user: thein3rovert (see srv-prod-01 for
+# the same two-phase pattern).
+# ansible_host lives in inventory/production.yml (single source).
+
+# Baseline opt-in. Order in site.yml: user -> tailscale -> docker-sandbox.
+enabled_roles:
+  - user
+  - tailscale
+  - docker-sandbox
+
+# docker-sandbox tunables (all optional — sane defaults live in the role).
+# docker_sandbox_admin_user: thein3rovert
+# docker_sandbox_prune_oncalendar: weekly

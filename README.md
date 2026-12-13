@@ -121,7 +121,7 @@ Roles are organized by domain (see `ROLES.md` for the governance standard). `ans
 │   ├── storage/             # nfs-server, longhorn
 │   ├── backup/              # backup, postgres-gcs-backup, sync-sources
 │   ├── observability/       # prometheus, k3s-inventory
-│   ├── apps/                # kestra, linkding, github-runner
+│   ├── apps/                # kestra, linkding, github-runner, docker-sandbox
 │   ├── kubernetes/          # argocd, k8s-prereqs
 │   └── security/            # vault, hardening
 ├── vars/                    # Additional variables
@@ -169,6 +169,7 @@ Organized by domain — run via tags: `--tags <role-name>` (add the domain tag t
 | apps | `kestra` | Kestra orchestration |
 | apps | `linkding` | Linkding bookmarks |
 | apps | `github-runner` | GitHub Actions runner |
+| apps | `docker-sandbox` | Docker Engine on Ubuntu sandbox hosts (ephemeral agent workloads) |
 | kubernetes | `argocd` | ArgoCD gitops |
 | kubernetes | `k8s-prereqs` | Kubernetes prerequisites |
 | security | `vault` | Secrets management |
