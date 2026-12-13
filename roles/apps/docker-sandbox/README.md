@@ -1,5 +1,9 @@
 # docker-sandbox
 
+> **SUPERSEDED by docker-sbx CLI (Docker Sandboxes)** — host Docker was removed
+> from nightblood (VMID 105) in Dec 2026; this role is retained for reference
+> and is no longer applied there. Do not re-apply without review.
+
 State role: installs Docker Engine on Ubuntu sandbox hosts via the official apt
 repository, configures the daemon for log rotation + live-restore, grants an
 admin user membership in the `docker` group, and schedules a weekly
