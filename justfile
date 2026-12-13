@@ -31,17 +31,28 @@ all-dev:
 host hostname env="production":
     ansible-playbook -i inventory/{{ env }}.yml playbooks/site.yml --limit {{ hostname }}
 
-# Provision sbx (VMID 105, ex-nightblood) — Docker sandbox for ephemeral agents (PLB-014).
-# First run bootstraps as root (user role creates thein3rovert, then root SSH is
-# disabled); afterwards switch ansible_user in inventory/production.yml to thein3rovert.
+# Provision nightblood (VMID 105, renamed from sbx Dec 2026) — Docker sbx CLI
+# sandbox host for ephemeral agents (PLB-014). Bootstrap as root is done; runs
+# use ansible_user thein3rovert (see inventory/host_vars/nightblood.yml).
 [group('playbooks')]
-sbx:
-    ansible-playbook -i inventory/production.yml playbooks/site.yml --limit sbx
+nightblood:
+    ansible-playbook -i inventory/production.yml playbooks/site.yml --limit nightblood
 
-# Dry-run sbx provisioning (no changes)
+# Dry-run nightblood provisioning (no changes)
 [group('dry-run')]
-sbx-dry:
-    ansible-playbook -i inventory/production.yml playbooks/site.yml --limit sbx --check
+nightblood-dry:
+    ansible-playbook -i inventory/production.yml playbooks/site.yml --limit nightblood --check
+
+# Start an ephemeral sbx sandbox task on nightblood via sbx-task wrapper (PLB-014).
+# Example: just nightblood-task shell ~/my-project
+[group('playbooks')]
+nightblood-task agent path:
+    ssh nightblood ~/.local/bin/sbx-task start {{ agent }} {{ path }}
+
+# Stop an ephemeral sbx sandbox task on nightblood (t kills tailcat, removes sandbox + state).
+[group('playbooks')]
+nightblood-task-stop name:
+    ssh nightblood ~/.local/bin/sbx-task stop {{ name }}
 
 # ==============================
 #       ROLES
