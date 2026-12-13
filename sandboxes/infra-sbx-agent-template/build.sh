@@ -9,8 +9,9 @@ NIGHTBLOOD="thein3rovert@100.84.135.1" # tailnet; LAN 192.168.0.105 also works
 KEY="$HOME/.ssh/id_ed25519"
 
 echo "== build =="
-# podman on nixos (no docker binary); docker-archive format for sbx runtime
-podman build -t "$IMG" .
+# podman on nixos (no docker binary); --format docker so save --format docker-archive works
+# (podman OCI-manifest builds refuse docker-archive conversion: "doesn't support modifying existing images")
+podman build --format docker -t "$IMG" .
 
 echo "== export =="
 podman save --format docker-archive "$IMG" -o "$TAR"
