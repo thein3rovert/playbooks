@@ -77,7 +77,7 @@ all:
         # Bootstrap runs as root; enabled_roles lives in inventory/host_vars/sbx.yml.
         sbx:
           ansible_host: 192.168.0.105
-          ansible_user: root
+          ansible_user: thein3rovert
           ansible_python_interpreter: /usr/bin/python3
         # NOTE: roan is nix/colmena-managed - ansible only runs operations
         # against it (sync-sources etc), no state roles
