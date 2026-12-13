@@ -52,6 +52,7 @@
     groups: "{{ default_group }}"
     append: true
     create_home: true
+    shell: "{{ user_shell }}"
     state: present
   become: true
 

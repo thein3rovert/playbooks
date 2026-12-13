@@ -1,5 +1,9 @@
 ---
 # User account and SSH paths
+# Login shell for the managed user. Ubuntu useradd defaults to /bin/sh (dash)
+# via SHELL=/bin/sh in /etc/default/useradd; set explicitly so the role's
+# account converges to bash instead of inheriting that distro default.
+user_shell: "/usr/bin/bash"
 default_user_home: "/home/{{ default_user }}"
 ssh_path: "{{ default_user_home }}/.ssh"
 authorized_keys_path: "{{ ssh_path }}/authorized_keys"
