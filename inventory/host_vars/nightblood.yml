@@ -1,5 +1,13 @@
 ---
-nfs_server_device: /dev/sdb
-nfs_server_mount_point: /srv/nfs
-nfs_server_export_network: 100.64.0.0/10
-nfs_server_export_options: rw,sync,no_subtree_check,root_squash
+# nightblood (Proxmox VMID 105) — Docker sbx CLI sandbox host for ephemeral
+# agent workloads.
+
+# Baseline opt-in. Order in site.yml: user -> tailscale -> docker-sandbox.
+enabled_roles:
+  - user
+  - tailscale
+  - docker-sandbox
+
+# docker-sandbox tunables (all optional — sane defaults live in the role).
+# docker_sandbox_admin_user: thein3rovert
+# docker_sandbox_prune_oncalendar: weekly

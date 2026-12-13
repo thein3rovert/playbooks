@@ -62,25 +62,10 @@ all:
             - ping
             - backups
             - prometheus
-        # Nightblood need to be remove as my hard drive cannot
-        # survive it been used as an NFS..haha..it was
-        # worth trying tho
         nightblood:
-          ansible_host: 100.77.212.11
-          ansible_user: root
-          enabled_roles:
-            - ping
-            - nfs-server
-            - tailscale
-        # sbx — the repurposed nightblood VM (Proxmox VMID 105), Ubuntu 22.04
-        # Docker sandbox for ephemeral agent workloads. LAN 192.168.0.105.
-        # Bootstrap runs as root; enabled_roles lives in inventory/host_vars/sbx.yml.
-        sbx:
           ansible_host: 192.168.0.105
           ansible_user: thein3rovert
           ansible_python_interpreter: /usr/bin/python3
-        # NOTE: roan is nix/colmena-managed - ansible only runs operations
-        # against it (sync-sources etc), no state roles
         roan:
           ansible_host: 100.99.235.113
           ansible_user: thein3rovert
