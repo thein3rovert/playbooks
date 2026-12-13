@@ -34,7 +34,7 @@ RUN set -eu; \
     \
     # OpenTofu (GitHub releases)
     && TO=$(curl -fsSL https://api.github.com/repos/opentofu/opentofu/releases/latest | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -1) \
-    && curl -fsSL -o tofu.tar.gz "https://github.com/opentofu/opentofu/releases/download/${TO}/opentofu_${TO}_linux_amd64.tar.gz" \
+    && curl -fsSL -o tofu.tar.gz "https://github.com/opentofu/opentofu/releases/download/${TO}/tofu_${TO#v}_linux_amd64.tar.gz" \
     && tar -xzf tofu.tar.gz tofu -C /usr/local/bin \
     \
     # kubectl (dl.k8s.io stable)
