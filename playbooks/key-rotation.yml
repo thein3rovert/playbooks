@@ -162,7 +162,12 @@
 
     - name: Re-auth node with fresh shared key
       ansible.builtin.command:
-        cmd: "tailscale up --authkey={{ fresh_key.stdout | trim }}"
+        # tailscale up refuses to run unless every non-default flag is repeated,
+        # and a bare `tailscale login` resets them to defaults. Every target runs
+        # with these today; set rotation_reauth_up_flags in inventory (host
+        # vars) for a host that differs. Kept out of play vars, which would
+        # override inventory.
+        cmd: "tailscale up --authkey={{ fresh_key.stdout | trim }} {{ rotation_reauth_up_flags | default('--ssh --accept-routes --operator=root') }}"
       when:
         - rotation_reauth_enabled | bool
         - reauth_needed | default(false) | bool

@@ -45,7 +45,9 @@ all:
             - prometheus
             - kestra
         github-runner:
-          ansible_host: 100.87.59.51
+          # LAN, not Tailscale (100.87.59.51): key-rotation must reach it after
+          # its tailscale key has expired.
+          ansible_host: 192.168.0.120
           ansible_user: root
           enabled_roles:
             - ping
