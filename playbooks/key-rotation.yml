@@ -160,21 +160,80 @@
       changed_when: false
       tags: key-rotation
 
-    - name: Re-auth node with fresh shared key
-      ansible.builtin.command:
-        # tailscale up refuses to run unless every non-default flag is repeated,
-        # and a bare `tailscale login` resets them to defaults. Every target runs
-        # with these today; set rotation_reauth_up_flags in inventory (host
-        # vars) for a host that differs. Kept out of play vars, which would
-        # override inventory.
-        cmd: "tailscale up --authkey={{ fresh_key.stdout | trim }} {{ rotation_reauth_up_flags | default('--ssh --accept-routes --operator=root') }}"
+    - name: Record tailscale state before re-auth
+      ansible.builtin.command: tailscale status --json
+      register: ts_before
+      changed_when: false
+      failed_when: false
+      when:
+        - rotation_reauth_enabled | bool
+        - reauth_needed | default(false) | bool
+      tags: key-rotation
+
+    - name: Parse tailscale state before re-auth
+      ansible.builtin.set_fact:
+        ts_before_state: "{{ (ts_before.stdout | default('') or '{}') | from_json }}"
+      when:
+        - rotation_reauth_enabled | bool
+        - reauth_needed | default(false) | bool
+      tags: key-rotation
+
+    - name: Re-auth node with fresh shared key (detached)
+      # tailscale up refuses to run unless every non-default flag is repeated,
+      # and a bare `tailscale login` resets them to defaults. Every target runs
+      # with these today; set rotation_reauth_up_flags in inventory (host vars)
+      # for a host that differs. Kept out of play vars, which would override
+      # inventory.
+      # A node that is still Running ignores --authkey unless --force-reauth
+      # is given. Re-auth can drop an SSH session that runs over Tailscale,
+      # so the command is detached and verified after reconnecting.
+      ansible.builtin.shell: >-
+        nohup tailscale up --authkey={{ fresh_key.stdout | trim }}
+        {{ rotation_reauth_up_flags | default('--ssh --accept-routes --operator=root') }}
+        {{ '--force-reauth' if ts_before_state.BackendState | default('') == 'Running' else '' }}
+        > /var/log/tailscale-reauth.log 2>&1 &
       when:
         - rotation_reauth_enabled | bool
         - reauth_needed | default(false) | bool
       no_log: true
       changed_when: true
-      failed_when: false
+      tags: key-rotation
+
+    - name: Wait for the node to be reachable again
+      ansible.builtin.wait_for_connection:
+        delay: 15
+        timeout: 180
+      when:
+        - rotation_reauth_enabled | bool
+        - reauth_needed | default(false) | bool
+      tags: key-rotation
+
+    - name: Verify node is Running with a renewed key expiry
+      # rc 0 only when the node is Running AND its KeyExpiry moved forward;
+      # the expiry digest reads reauth_result.rc.
+      ansible.builtin.shell: >-
+        tailscale status --json | python3 -c "import json,sys;
+        s=json.load(sys.stdin); before='{{ ts_before_state.Self.KeyExpiry | default('') }}';
+        after=s.get('Self',{}).get('KeyExpiry','');
+        print('state=%s before=%s after=%s' % (s.get('BackendState'), before or '-', after or '-'));
+        sys.exit(0 if s.get('BackendState')=='Running' and after and after > before else 1)"
       register: reauth_result
+      retries: 6
+      delay: 10
+      until: reauth_result.rc == 0
+      changed_when: false
+      failed_when: false
+      when:
+        - rotation_reauth_enabled | bool
+        - reauth_needed | default(false) | bool
+      tags: key-rotation
+
+    - name: Show re-auth result
+      ansible.builtin.debug:
+        msg: "node={{ inventory_hostname }} {{ reauth_result.stdout | default('') }} rc={{ reauth_result.rc | default('?') }}"
+      when:
+        - rotation_reauth_enabled | bool
+        - reauth_needed | default(false) | bool
       tags: key-rotation
 
     - name: Show re-auth decision
