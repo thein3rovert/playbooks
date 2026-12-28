@@ -1,14 +1,19 @@
 ---
 backup_temp_dir: "/tmp/ansible-backups"
-minio_alias: "garage"
-minio_bucket: "thein3rovert-bucket"
+# Garage S3 via the AWS CLI (mc/minio-client was removed from nixpkgs).
+# The profile must exist in the remote user's ~/.aws/credentials
+# (NixOS: nixosSetup.profiles.systemd.aws-cli).
+backup_s3_profile: "garage"
+backup_s3_endpoint: "https://s3.thein3rovert.dev"
+backup_s3_region: "garage"
+backup_s3_bucket: "thein3rovert-bucket"
+backup_s3_args: "--profile {{ backup_s3_profile }} --endpoint-url {{ backup_s3_endpoint }} --region {{ backup_s3_region }}"
 date_tag: "{{ ansible_facts.date_time.date }}"
 
 service_data_paths:
   - "/var/lib/traefik"
   - "/var/lib/tailscale"
   - "/var/lib/jotty"
-  - "/var/lib/minio"
   - "/var/lib/memos"
   - "/var/lib/forgejo"
   - "/var/lib/containers/storage/secrets"

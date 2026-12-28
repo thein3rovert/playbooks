@@ -3,8 +3,9 @@
   command: >
     cp {{ backup_file }} {{ backup_temp_dir }}/
 
-- name: Upload file to MinIO
+- name: Upload file to Garage S3
   become: false
   command: >
-    mc cp {{ backup_temp_dir }}/{{ backup_file | basename }}
-    {{ minio_alias }}/{{ minio_bucket }}/files/{{ backup_file | basename }}-{{ date_tag }}
+    aws s3 cp {{ backup_temp_dir }}/{{ backup_file | basename }}
+    s3://{{ backup_s3_bucket }}/files/{{ backup_file | basename }}-{{ date_tag }}
+    {{ backup_s3_args }}
