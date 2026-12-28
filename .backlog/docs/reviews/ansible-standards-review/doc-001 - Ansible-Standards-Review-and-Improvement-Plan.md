@@ -1,13 +1,13 @@
 ---
-id: doc-001
-title: Ansible Standards Review and Improvement Plan
-type: specification
-created_date: '2026-08-28 21:24'
-tags:
+labels:
   - ansible
   - review
   - security
   - best-practices
+id: doc-001
+title: Ansible Standards Review and Improvement Plan
+type: specification
+created_date: '2026-08-28 21:24'
 ---
 # Ansible Standards Review and Improvement Plan
 
